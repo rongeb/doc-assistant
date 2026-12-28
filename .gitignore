@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+*.log
+test-results/
+eval/questions.jsonl
+eval/failures.json
+web/auto-imports.d.ts
+web/components.d.ts

@@ -1,0 +1,346 @@
+{
+  "language": {
+    "label": "Language"
+  },
+  "assistant": {
+    "defaultName": "Assistant",
+    "question": "Your question",
+    "send": "Send",
+    "sources": "Sources"
+  },
+  "topics": {
+    "label": "Topic",
+    "all": "All topics",
+    "unsorted": "Unsorted",
+    "searched": "Searched in topic: {topic}",
+    "hint": "Visitors can limit their questions to a topic. Pick one, or type a new one."
+  },
+  "feedback": {
+    "question": "Did this answer help you?",
+    "yes": "Yes",
+    "no": "No",
+    "thanks": "Thank you for your feedback.",
+    "failed": "Feedback not saved."
+  },
+  "alerts": {
+    "quantityMismatch": "{quantity}: {source}× in the source, {markdown}× in the Markdown",
+    "noHeading": "No heading from ## to ####",
+    "longBlock": "Block too long ({length} characters): {excerpt}",
+    "columnMismatch": "Line {line}: {actual} column(s) instead of {expected}"
+  },
+  "errors": {
+    "NETWORK": "Unable to connect. Please try again.",
+    "TOO_MANY_REQUESTS": "Too many requests: try again in a minute.",
+    "UNAVAILABLE": "The service is temporarily unavailable.",
+    "INVALID_REQUEST": "The request was refused.",
+    "INTERRUPTED": "The answer was interrupted.",
+    "ANSWER_FAILED": "The answer could not be written. You can try again.",
+    "UNSUPPORTED_FORMAT": "This file format is not supported.",
+    "FILE_TOO_LARGE": "This file is too large.",
+    "UNREADABLE_FILE": "Unreadable file: it may be damaged or protected.",
+    "SCANNED_PDF": "This PDF contains no text: it is a scan, run text recognition (OCR) on it first.",
+    "EMPTY_FILE": "No text was found in this file.",
+    "TOO_COMPLEX": "This document takes too long to process. Split it into smaller documents.",
+    "SERVER_BUSY": "The server is busy with other documents. Try again in a moment.",
+    "PAGE_REFUSED": "This address is not accepted: only public web pages can be imported.",
+    "PAGE_UNREACHABLE": "This page could not be downloaded. Check the address, or save the page and upload the file.",
+    "NOT_A_WEB_PAGE": "This address does not lead to a web page. Download the file, then upload it.",
+    "PAGE_TOO_LARGE": "This page is too large.",
+    "INVALID_CREDENTIALS": "Wrong email or password. After several failures, wait 15 minutes.",
+    "UNAUTHENTICATED": "Your session has ended: sign in again.",
+    "FORBIDDEN": "You are not allowed to do this.",
+    "INVALID_LINK": "This link has expired or has already been used. Ask for a new one.",
+    "PASSWORD_TOO_SHORT": "This password is too short: 15 characters minimum.",
+    "PASSWORD_TOO_SIMPLE": "This password is too easy to guess.",
+    "PASSWORD_LEAKED": "This password appears in a known data leak: choose another one.",
+    "OIDC_FAILED": "Sign-in did not complete. Please try again.",
+    "IDENTITY_TAKEN": "This Google or Microsoft account is already linked to another account here.",
+    "ACCOUNT_NOT_LINKED": "No account is linked to this Google or Microsoft account. Open your invitation link, or ask an administrator for one.",
+    "EMAIL_TAKEN": "An account already uses this email.",
+    "OWN_ACCOUNT": "You cannot change your own access.",
+    "UNKNOWN_USER": "This account no longer exists or is disabled.",
+    "UNKNOWN_DOCUMENT": "This document does not exist or is not accessible to you.",
+    "STALE_REVISION": "This version has changed since you opened it: reload the page.",
+    "ALERTS_NOT_ACCEPTED": "Confirm that you have checked the points listed.",
+    "INDEXING_FAILED": "Publishing failed and nothing has changed. You can try again.",
+    "UNKNOWN_QUESTION": "This reference question no longer exists: reload the page.",
+    "UNKNOWN_CHECK": "This check has already ended or no longer exists: reload the page.",
+    "NO_REFERENCE_QUESTIONS": "Add a reference question first.",
+    "TOO_MANY_REFERENCE_QUESTIONS": "You have reached the limit of 200 reference questions.",
+    "CHECK_RUNNING": "A check is already running. Wait for it to end, or stop it."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "assistant": "Assistant",
+    "documents": "Documents",
+    "quality": "Quality",
+    "users": "Accounts",
+    "account": "My account",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "roles": {
+    "contributor": "Contributor",
+    "admin": "Administrator"
+  },
+  "login": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "or": "or",
+    "with": "Continue with {provider}",
+    "forgot": "Forgot your password?",
+    "forgotAskAdmin": "Forgot your password? Ask an administrator for a new link.",
+    "ready": "Password saved. You can sign in."
+  },
+  "password": {
+    "new": "New password",
+    "current": "Current password",
+    "hint": "At least {min} characters. A sentence works well.",
+    "show": "Show",
+    "hide": "Hide",
+    "save": "Save password"
+  },
+  "forgot": {
+    "title": "Forgot your password?",
+    "description": "Enter your email: we will send you a link, valid for one hour.",
+    "submit": "Send the link",
+    "sent": "If an account exists for this email, a link has just been sent."
+  },
+  "activate": {
+    "title": "Set up your access"
+  },
+  "account": {
+    "title": "My account",
+    "changePassword": "Change your password",
+    "changeHint": "Your other devices will be signed out.",
+    "saved": "Password changed."
+  },
+  "users": {
+    "title": "Accounts",
+    "name": "Name",
+    "role": "Role",
+    "invite": "Create the account",
+    "linkReady": "Send this link to {email}",
+    "linkSent": "Invitation sent to {email}",
+    "linkHint": "It works once, for 3 days. Anyone who has it can activate the account: send it privately.",
+    "copy": "Copy the link",
+    "pending": "not activated yet",
+    "disabled": "disabled",
+    "lastLogin": "last sign-in {date}",
+    "newLink": "New link",
+    "makeAdmin": "Make administrator",
+    "makeContributor": "Make contributor",
+    "disable": "Disable",
+    "enable": "Enable"
+  },
+  "pageImport": {
+    "url": "Or the address of a web page",
+    "hint": "The page must be public. Later changes to it are not followed.",
+    "send": "Import the page"
+  },
+  "upload": {
+    "file": "Drop a file",
+    "formats": "Word, Excel, PDF or HTML, 20 MB maximum",
+    "send": "Upload"
+  },
+  "documents": {
+    "title": "Documents",
+    "description": "Upload a file or import a web page, check its conversion, then submit it. An administrator approves it before the assistant uses it.",
+    "toReview": "To review",
+    "mine": "My submissions",
+    "others": "Other submissions",
+    "published": "Published documents",
+    "none": "Nothing yet.",
+    "edit": "Edit",
+    "replace": "Replace",
+    "archive": "Archive",
+    "restore": "Restore",
+    "replacing": "The next file or page will be a new version of \"{title}\"",
+    "cancel": "Cancel"
+  },
+  "status": {
+    "draft": "Draft",
+    "submitted": "Awaiting approval",
+    "rejected": "Rejected",
+    "approved": "Published",
+    "superseded": "Replaced",
+    "archived": "Archived"
+  },
+  "fields": {
+    "title": "Title",
+    "collection": "Topic",
+    "document_type": "Document type",
+    "doc_version": "Version",
+    "effective_date": "Valid from",
+    "expiry_date": "Valid until",
+    "tags": "Tags",
+    "synonyms": "Synonyms",
+    "related_references": "Related sections",
+    "public_url": "Public address",
+    "listHint": "Separated by commas"
+  },
+  "review": {
+    "back": "Back to documents",
+    "source": "Text of the original file",
+    "download": "Download {name}",
+    "converted": "Converted document (Markdown)",
+    "alerts": "{n} point to check | {n} points to check",
+    "noAlert": "No issue found",
+    "noAlertHint": "A review is still worthwhile.",
+    "save": "Save draft",
+    "submit": "Submit for approval",
+    "delete": "Delete",
+    "confirmDelete": "Delete this version permanently?",
+    "decision": "Decision",
+    "own": "You uploaded this document yourself: the history will show it.",
+    "accept": "I have checked this point | I have checked these {n} points",
+    "approve": "Approve and publish",
+    "reason": "Reason for rejection",
+    "reject": "Reject",
+    "rejectedBy": "Rejected by {name}",
+    "history": "History",
+    "selfApproved": "own upload"
+  },
+  "events": {
+    "revision_created": "Uploaded",
+    "revision_updated": "Edited",
+    "revision_submitted": "Submitted",
+    "revision_rejected": "Rejected",
+    "revision_approved": "Approved and published"
+  },
+  "quality": {
+    "title": "Quality check",
+    "description": "Check that the assistant still finds the right passages and answers correctly.",
+    "guide": {
+      "title": "What is this check for, and when should you run it?",
+      "purpose": "When you approve a document, you check that its text is right. This check covers something else: that the assistant still finds the right passage among all your documents. A new text can rank ahead of an older one, and nothing would tell you.",
+      "steps": {
+        "upload": "The document is uploaded and converted.",
+        "review": "Someone reviews the text.",
+        "approve": "An administrator approves it: the assistant can use it.",
+        "check": "You check that the assistant still answers well."
+      },
+      "when": "When should you run it?",
+      "moments": {
+        "search": {
+          "name": "Quick check",
+          "text": "After approving, replacing or archiving an important document, or a series of documents."
+        },
+        "full": {
+          "name": "Full check",
+          "text": "Before opening to the public, then after changing the AI model, the instructions or the settings."
+        },
+        "none": {
+          "name": "Not needed",
+          "text": "After fixing a typo, or if nothing has changed since the last check."
+        }
+      },
+      "questions": "Which questions should you choose?",
+      "questionsText": "Real questions, in your visitors' own words, whose answer you know. About twenty is enough to start. Add two or three off-topic ones, to check that the assistant can say it does not know.",
+      "failure": "What if a question fails?",
+      "failureText": "It is not always a mistake: the rule may have moved to another document, in which case the reference question needs updating. Otherwise, the report suggests what to try for each failure."
+    },
+    "launch": "Run a check",
+    "addFirst": "Add a reference question first, further down this page.",
+    "modes": {
+      "search": {
+        "name": "Quick check",
+        "text": "Is the right passage found? The AI writes nothing, so the cost is almost zero.",
+        "cost": "{n} question to check | {n} questions to check",
+        "start": "Run the quick check",
+        "result": "{n} question out of {total} finds the right passage | {n} questions out of {total} find the right passage"
+      },
+      "full": {
+        "name": "Full check",
+        "text": "The AI answers each question, as it would for a visitor. Also checks the answers and the off-topic questions.",
+        "cost": "Up to {n} answer written by the AI, billed by your provider | Up to {n} answers written by the AI, billed by your provider",
+        "start": "Run the full check",
+        "result": "{n} question out of {total} passes | {n} questions out of {total} pass"
+      }
+    },
+    "report": "Report",
+    "progress": "{checked} of {total} questions checked",
+    "background": "You can leave this page: the check goes on.",
+    "stop": "Stop",
+    "stopped": "Check stopped after {checked} of {total} questions",
+    "aborted": "Check ended after three failures in a row",
+    "abortedHint": "The AI service or the database is not responding. Check your provider's key and credit; the details are in the server logs.",
+    "broken": "{n} new failure since the previous check | {n} new failures since the previous check",
+    "fixed": "{n} question fixed | {n} questions fixed",
+    "unchanged": "No change since the previous check.",
+    "notChecked": "{n} question could not be checked, because of a temporary failure. | {n} questions could not be checked, because of a temporary failure.",
+    "failures": "Failed questions",
+    "newFailure": "New failure",
+    "successes": "Show the question that passed | Show the {n} questions that passed",
+    "expected": "Expected passage:",
+    "provided": "Passages given to the AI:",
+    "answer": "The assistant's answer:",
+    "problems": {
+      "gone": "The expected passage is no longer published",
+      "notFound": "The expected passage was not found",
+      "rankedTooLow": "The passage was found, but others ranked ahead of it",
+      "belowThreshold": "The passage was found, but judged too far from the question",
+      "refused": "The assistant answered that it did not know",
+      "missingWords": "Missing from the answer: {words}",
+      "forbiddenWords": "The answer contains: {words}",
+      "inventedSource": "The answer cites a source that does not exist",
+      "answeredOffTopic": "The assistant answered an off-topic question",
+      "error": "This question could not be checked"
+    },
+    "hints": {
+      "gone": "The document was archived, has expired, has moved to another topic, or its section has a new number or title. If this is intended, edit the reference question.",
+      "notFound": "Add the words used in the question to the document's synonyms, or give the section a clearer heading.",
+      "rankedTooLow": "Look at the passages given: if they repeat the same rule, archive the duplicate. Otherwise, add synonyms to the right document.",
+      "belowThreshold": "Add synonyms to the document, or ask for a lower relevance threshold in the configuration.",
+      "refused": "If the right passage was given, read it again: is the answer clearly written there?",
+      "missingWords": "Read the answer: it may be right in other words. If so, edit the expected words.",
+      "forbiddenWords": "Read the answer. If it is a problem, make the assistant's instructions more specific in the configuration.",
+      "inventedSource": "A visitor would have received a cautious message instead. If it happens again, try another AI model.",
+      "answeredOffTopic": "Read the answer. If a document really covers this subject, the question is no longer off-topic.",
+      "error": "Run the check again in a few minutes."
+    },
+    "references": "Reference questions",
+    "referencesHint": "Questions whose right answer you know. Each check asks the assistant all of them.",
+    "addQuestion": "Add a question",
+    "editQuestion": "Edit the question",
+    "question": "Question",
+    "questionHint": "In your visitors' words rather than the document's.",
+    "locale": "Language of the answer",
+    "offTopic": "Off-topic question",
+    "offTopicHint": "The assistant should answer that it does not know. Only the full check covers this.",
+    "passages": "Where is the answer?",
+    "passagesHint": "If several passages would do, choose them all: one is enough to pass.",
+    "choosePassage": "Choose a passage",
+    "wholeDocument": "Whole document",
+    "missingPassage": "{key} (no longer published)",
+    "mustContain": "The answer must contain (optional)",
+    "mustContainHint": "One item per line, as short as possible: \"21 days\".",
+    "mustNotContain": "The answer must not contain (optional)",
+    "mustNotContainHint": "One item per line.",
+    "add": "Add",
+    "save": "Save",
+    "confirmDelete": "Delete this reference question? Past reports are kept.",
+    "visitors": "Recent questions from your visitors",
+    "visitorsHint": "Badly rated answers come first. Reuse them here, without any personal information.",
+    "badlyRated": "Badly rated",
+    "follow": "Reuse",
+    "history": "Previous checks",
+    "score": "{passed} out of {total}",
+    "open": "Open",
+    "openReport": "Open the report of {date}",
+    "quote": "“{w}”",
+    "status": {
+      "running": "running",
+      "done": "done",
+      "stopped": "stopped",
+      "failed": "ended by a failure"
+    },
+    "published": "Document published",
+    "publishedHint": "If it is an important one, check that the assistant still finds the right passages.",
+    "goCheck": "Open the quality check",
+    "topic": "Topic:",
+    "topicHint": "As if a visitor had chosen this topic."
+  }
+}

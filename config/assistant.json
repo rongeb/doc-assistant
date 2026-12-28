@@ -1,0 +1,35 @@
+{
+  "instructions": [
+    "If the excerpts mention conditions, exceptions or deadlines related to the question, always mention them.",
+    "If the answer depends on a specific case the user did not state, present each case without assuming one."
+  ],
+  "search": { "candidates": 20, "retained": 5, "relevanceThreshold": 0.35 },
+  "locales": {
+    "en": {
+      "name": "Document assistant",
+      "description": "Answers drawn from the documentation, with their sources. Do not enter personal information.",
+      "scope": "the documentation made available to you",
+      "suggestions": ["How long can I keep a book?", "What if I lose an item?"],
+      "contact": { "label": "Contact us", "url": "/contact" },
+      "disclaimer": "For information only: the original documents prevail.",
+      "forbiddenPatterns": ["\\bI (advise|recommend)\\b", "\\bI guarantee\\b"],
+      "messages": {
+        "outOfScope": "I could not find anything about this in the documentation available to me.",
+        "cautious": "I would rather not answer this: I could not verify my sources."
+      }
+    },
+    "fr": {
+      "name": "Assistant documentaire",
+      "description": "Réponses tirées de la documentation, avec leurs sources. Ne saisissez pas d'informations personnelles.",
+      "scope": "la documentation mise à votre disposition",
+      "suggestions": ["Combien de temps puis-je garder un livre ?", "Que faire si je perds un document ?"],
+      "contact": { "label": "Nous contacter", "url": "/contact" },
+      "disclaimer": "Information donnée à titre indicatif : seuls les documents d'origine font référence.",
+      "forbiddenPatterns": ["je vous (conseille|recommande)", "je vous garantis"],
+      "messages": {
+        "outOfScope": "Je n'ai pas trouvé d'information sur ce point dans la documentation dont je dispose.",
+        "cautious": "Je préfère ne pas répondre sur ce point : je n'ai pas pu vérifier mes sources."
+      }
+    }
+  }
+}

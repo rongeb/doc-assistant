@@ -1,0 +1,346 @@
+{
+  "language": {
+    "label": "Langue"
+  },
+  "assistant": {
+    "defaultName": "Assistant",
+    "question": "Votre question",
+    "send": "Envoyer",
+    "sources": "Sources"
+  },
+  "topics": {
+    "label": "Thème",
+    "all": "Tous les thèmes",
+    "unsorted": "Non classé",
+    "searched": "Recherche dans le thème : {topic}",
+    "hint": "Les visiteurs peuvent limiter leurs questions à un thème. Choisissez-en un, ou écrivez-en un nouveau."
+  },
+  "feedback": {
+    "question": "Cette réponse vous a-t-elle aidé ?",
+    "yes": "Oui",
+    "no": "Non",
+    "thanks": "Merci pour votre avis.",
+    "failed": "Avis non enregistré."
+  },
+  "alerts": {
+    "quantityMismatch": "{quantity} : {source} fois dans la source, {markdown} fois dans le Markdown",
+    "noHeading": "Aucun titre de ## à ####",
+    "longBlock": "Bloc trop long ({length} caractères) : {excerpt}",
+    "columnMismatch": "Ligne {line} : {actual} colonne(s) au lieu de {expected}"
+  },
+  "errors": {
+    "NETWORK": "Connexion impossible. Réessayez.",
+    "TOO_MANY_REQUESTS": "Trop de demandes : réessayez dans une minute.",
+    "UNAVAILABLE": "Le service est momentanément indisponible.",
+    "INVALID_REQUEST": "La demande a été refusée.",
+    "INTERRUPTED": "La réponse a été interrompue.",
+    "ANSWER_FAILED": "La réponse n'a pas pu être rédigée. Vous pouvez réessayer.",
+    "UNSUPPORTED_FORMAT": "Ce format de fichier n'est pas pris en charge.",
+    "FILE_TOO_LARGE": "Ce fichier est trop volumineux.",
+    "UNREADABLE_FILE": "Fichier illisible : il est peut-être abîmé ou protégé.",
+    "SCANNED_PDF": "Ce PDF ne contient pas de texte : c'est un document scanné, à passer d'abord à la reconnaissance de texte (OCR).",
+    "EMPTY_FILE": "Aucun texte trouvé dans ce fichier.",
+    "TOO_COMPLEX": "Ce document est trop long à traiter. Séparez-le en documents plus petits.",
+    "SERVER_BUSY": "Le serveur traite déjà d'autres documents. Réessayez dans un instant.",
+    "PAGE_REFUSED": "Cette adresse n'est pas acceptée : seules les pages web publiques peuvent être importées.",
+    "PAGE_UNREACHABLE": "Cette page n'a pas pu être téléchargée. Vérifiez l'adresse, ou enregistrez la page et déposez le fichier.",
+    "NOT_A_WEB_PAGE": "Cette adresse ne mène pas à une page web. Téléchargez le fichier, puis déposez-le.",
+    "PAGE_TOO_LARGE": "Cette page est trop volumineuse.",
+    "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect. Après plusieurs échecs, patientez 15 minutes.",
+    "UNAUTHENTICATED": "Votre session est terminée : reconnectez-vous.",
+    "FORBIDDEN": "Vous n'avez pas le droit de faire cela.",
+    "INVALID_LINK": "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.",
+    "PASSWORD_TOO_SHORT": "Ce mot de passe est trop court : 15 caractères minimum.",
+    "PASSWORD_TOO_SIMPLE": "Ce mot de passe est trop facile à deviner.",
+    "PASSWORD_LEAKED": "Ce mot de passe figure dans une fuite de données connue : choisissez-en un autre.",
+    "OIDC_FAILED": "La connexion n'a pas abouti. Réessayez.",
+    "IDENTITY_TAKEN": "Ce compte Google ou Microsoft est déjà relié à un autre compte ici.",
+    "ACCOUNT_NOT_LINKED": "Aucun compte n'est relié à ce compte Google ou Microsoft. Ouvrez votre lien d'invitation, ou demandez-en un à un administrateur.",
+    "EMAIL_TAKEN": "Un compte utilise déjà cet e-mail.",
+    "OWN_ACCOUNT": "Vous ne pouvez pas modifier vos propres droits.",
+    "UNKNOWN_USER": "Ce compte n'existe plus ou est désactivé.",
+    "UNKNOWN_DOCUMENT": "Ce document n'existe pas ou ne vous est pas accessible.",
+    "STALE_REVISION": "Cette version a changé depuis que vous l'avez ouverte : rechargez la page.",
+    "ALERTS_NOT_ACCEPTED": "Confirmez que vous avez vérifié les points signalés.",
+    "INDEXING_FAILED": "La publication a échoué et rien n'a changé. Vous pouvez réessayer.",
+    "UNKNOWN_QUESTION": "Cette question de référence n'existe plus : rechargez la page.",
+    "UNKNOWN_CHECK": "Ce contrôle est déjà terminé ou n'existe plus : rechargez la page.",
+    "NO_REFERENCE_QUESTIONS": "Ajoutez d'abord une question de référence.",
+    "TOO_MANY_REFERENCE_QUESTIONS": "La limite de 200 questions de référence est atteinte.",
+    "CHECK_RUNNING": "Un contrôle est déjà en cours. Attendez sa fin ou arrêtez-le."
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "assistant": "Assistant",
+    "documents": "Documents",
+    "quality": "Qualité",
+    "users": "Comptes",
+    "account": "Mon compte",
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter"
+  },
+  "roles": {
+    "contributor": "Contributeur",
+    "admin": "Administrateur"
+  },
+  "login": {
+    "title": "Se connecter",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "submit": "Se connecter",
+    "or": "ou",
+    "with": "Continuer avec {provider}",
+    "forgot": "Mot de passe oublié ?",
+    "forgotAskAdmin": "Mot de passe oublié ? Demandez un nouveau lien à un administrateur.",
+    "ready": "Mot de passe enregistré. Vous pouvez vous connecter."
+  },
+  "password": {
+    "new": "Nouveau mot de passe",
+    "current": "Mot de passe actuel",
+    "hint": "Au moins {min} caractères. Une phrase convient très bien.",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "save": "Enregistrer le mot de passe"
+  },
+  "forgot": {
+    "title": "Mot de passe oublié ?",
+    "description": "Indiquez votre e-mail : vous recevrez un lien, valable une heure.",
+    "submit": "Envoyer le lien",
+    "sent": "Si un compte existe pour cet e-mail, un lien vient d'être envoyé."
+  },
+  "activate": {
+    "title": "Configurer votre accès"
+  },
+  "account": {
+    "title": "Mon compte",
+    "changePassword": "Changer votre mot de passe",
+    "changeHint": "Vos autres appareils seront déconnectés.",
+    "saved": "Mot de passe changé."
+  },
+  "users": {
+    "title": "Comptes",
+    "name": "Nom",
+    "role": "Rôle",
+    "invite": "Créer le compte",
+    "linkReady": "Transmettez ce lien à {email}",
+    "linkSent": "Invitation envoyée à {email}",
+    "linkHint": "Il sert une seule fois, pendant 3 jours. Toute personne qui le possède peut activer le compte : transmettez-le en privé.",
+    "copy": "Copier le lien",
+    "pending": "pas encore activé",
+    "disabled": "désactivé",
+    "lastLogin": "dernière connexion le {date}",
+    "newLink": "Nouveau lien",
+    "makeAdmin": "Nommer administrateur",
+    "makeContributor": "Nommer contributeur",
+    "disable": "Désactiver",
+    "enable": "Réactiver"
+  },
+  "pageImport": {
+    "url": "Ou l'adresse d'une page web",
+    "hint": "La page doit être publique. Ses changements ultérieurs ne sont pas suivis.",
+    "send": "Importer la page"
+  },
+  "upload": {
+    "file": "Déposer un fichier",
+    "formats": "Word, Excel, PDF ou HTML, 20 Mo maximum",
+    "send": "Déposer"
+  },
+  "documents": {
+    "title": "Documents",
+    "description": "Déposez un fichier ou importez une page web, vérifiez sa conversion, puis soumettez-le. Un administrateur le valide avant que l'assistant ne l'utilise.",
+    "toReview": "À valider",
+    "mine": "Mes dépôts",
+    "others": "Autres dépôts",
+    "published": "Documents publiés",
+    "none": "Rien pour l'instant.",
+    "edit": "Modifier",
+    "replace": "Remplacer",
+    "archive": "Archiver",
+    "restore": "Rétablir",
+    "replacing": "Le prochain fichier ou la prochaine page sera une nouvelle version de « {title} »",
+    "cancel": "Annuler"
+  },
+  "status": {
+    "draft": "Brouillon",
+    "submitted": "En attente de validation",
+    "rejected": "Refusé",
+    "approved": "Publié",
+    "superseded": "Remplacé",
+    "archived": "Archivé"
+  },
+  "fields": {
+    "title": "Titre",
+    "collection": "Thème",
+    "document_type": "Type de document",
+    "doc_version": "Version",
+    "effective_date": "Valable à partir du",
+    "expiry_date": "Valable jusqu'au",
+    "tags": "Étiquettes",
+    "synonyms": "Synonymes",
+    "related_references": "Sections liées",
+    "public_url": "Adresse publique",
+    "listHint": "Séparés par des virgules"
+  },
+  "review": {
+    "back": "Retour aux documents",
+    "source": "Texte du fichier d'origine",
+    "download": "Télécharger {name}",
+    "converted": "Document converti (Markdown)",
+    "alerts": "{n} point à vérifier | {n} points à vérifier",
+    "noAlert": "Aucune anomalie détectée",
+    "noAlertHint": "Une relecture reste utile.",
+    "save": "Enregistrer le brouillon",
+    "submit": "Soumettre à validation",
+    "delete": "Supprimer",
+    "confirmDelete": "Supprimer définitivement cette version ?",
+    "decision": "Décision",
+    "own": "Vous avez déposé ce document vous-même : l'historique le montrera.",
+    "accept": "J'ai vérifié ce point | J'ai vérifié ces {n} points",
+    "approve": "Valider et publier",
+    "reason": "Motif du refus",
+    "reject": "Refuser",
+    "rejectedBy": "Refusé par {name}",
+    "history": "Historique",
+    "selfApproved": "son propre dépôt"
+  },
+  "events": {
+    "revision_created": "Dépôt",
+    "revision_updated": "Modification",
+    "revision_submitted": "Soumission",
+    "revision_rejected": "Refus",
+    "revision_approved": "Validation et publication"
+  },
+  "quality": {
+    "title": "Contrôle qualité",
+    "description": "Vérifiez que l'assistant trouve toujours les bons passages et répond correctement.",
+    "guide": {
+      "title": "À quoi sert ce contrôle, et quand le lancer ?",
+      "purpose": "Quand vous validez un document, vous vérifiez que son texte est juste. Ce contrôle vérifie autre chose : que l'assistant retrouve toujours le bon passage parmi tous vos documents. Un nouveau texte peut en effet passer devant un ancien, sans que rien ne le signale.",
+      "steps": {
+        "upload": "Le document est déposé et converti.",
+        "review": "Une personne relit le texte.",
+        "approve": "Un administrateur le valide : l'assistant peut l'utiliser.",
+        "check": "Vous contrôlez que l'assistant répond toujours bien."
+      },
+      "when": "Quand le lancer ?",
+      "moments": {
+        "search": {
+          "name": "Contrôle rapide",
+          "text": "Après avoir validé, remplacé ou archivé un document important, ou une série de documents."
+        },
+        "full": {
+          "name": "Contrôle complet",
+          "text": "Avant l'ouverture au public, puis après un changement de modèle d'IA, de consignes ou de réglages."
+        },
+        "none": {
+          "name": "Inutile",
+          "text": "Après une simple faute corrigée, ou si rien n'a changé depuis le dernier contrôle."
+        }
+      },
+      "questions": "Quelles questions choisir ?",
+      "questionsText": "De vraies questions, dans les mots de vos visiteurs, dont vous connaissez la réponse. Une vingtaine suffit pour commencer. Ajoutez-en deux ou trois hors sujet, pour vérifier que l'assistant sait dire qu'il ne sait pas.",
+      "failure": "Et si une question échoue ?",
+      "failureText": "Ce n'est pas toujours une erreur : la règle a peut-être changé de document, et c'est alors la question de référence qu'il faut mettre à jour. Sinon, le rapport propose une piste pour chaque échec."
+    },
+    "launch": "Lancer un contrôle",
+    "addFirst": "Ajoutez d'abord une question de référence, plus bas dans cette page.",
+    "modes": {
+      "search": {
+        "name": "Contrôle rapide",
+        "text": "Le bon passage est-il retrouvé ? L'IA ne rédige rien, le coût est presque nul.",
+        "cost": "{n} question à vérifier | {n} questions à vérifier",
+        "start": "Lancer le contrôle rapide",
+        "result": "{n} question sur {total} trouve le bon passage | {n} questions sur {total} trouvent le bon passage"
+      },
+      "full": {
+        "name": "Contrôle complet",
+        "text": "L'IA répond à chaque question, comme à un visiteur. Vérifie aussi les réponses et les questions hors sujet.",
+        "cost": "Jusqu'à {n} réponse rédigée par l'IA, facturée par votre fournisseur | Jusqu'à {n} réponses rédigées par l'IA, facturées par votre fournisseur",
+        "start": "Lancer le contrôle complet",
+        "result": "{n} question sur {total} est réussie | {n} questions sur {total} sont réussies"
+      }
+    },
+    "report": "Rapport",
+    "progress": "{checked} sur {total} questions contrôlées",
+    "background": "Vous pouvez quitter cette page : le contrôle continue.",
+    "stop": "Arrêter",
+    "stopped": "Contrôle arrêté après {checked} questions sur {total}",
+    "aborted": "Contrôle interrompu après trois pannes de suite",
+    "abortedHint": "Le service d'IA ou la base de données ne répond pas. Vérifiez la clé et le crédit de votre fournisseur ; le détail est dans les journaux du serveur.",
+    "broken": "{n} nouvel échec depuis le contrôle précédent | {n} nouveaux échecs depuis le contrôle précédent",
+    "fixed": "{n} question rétablie | {n} questions rétablies",
+    "unchanged": "Aucun changement depuis le contrôle précédent.",
+    "notChecked": "{n} question n'a pas pu être contrôlée, à cause d'une panne passagère. | {n} questions n'ont pas pu être contrôlées, à cause d'une panne passagère.",
+    "failures": "Questions en échec",
+    "newFailure": "Nouvel échec",
+    "successes": "Voir la question réussie | Voir les {n} questions réussies",
+    "expected": "Passage attendu :",
+    "provided": "Passages fournis à l'IA :",
+    "answer": "Réponse de l'assistant :",
+    "problems": {
+      "gone": "Le passage attendu n'est plus publié",
+      "notFound": "Le passage attendu n'a pas été trouvé",
+      "rankedTooLow": "Le passage a été trouvé, mais d'autres sont passés devant",
+      "belowThreshold": "Le passage a été trouvé, mais jugé trop éloigné de la question",
+      "refused": "L'assistant a répondu qu'il ne savait pas",
+      "missingWords": "Il manque dans la réponse : {words}",
+      "forbiddenWords": "La réponse contient : {words}",
+      "inventedSource": "La réponse cite une source qui n'existe pas",
+      "answeredOffTopic": "L'assistant a répondu à une question hors sujet",
+      "error": "Cette question n'a pas pu être contrôlée"
+    },
+    "hints": {
+      "gone": "Le document a été archivé, a expiré, a changé de thème, ou sa section a changé de numéro ou de titre. Si c'est voulu, modifiez la question de référence.",
+      "notFound": "Ajoutez au document, en synonymes, les mots employés dans la question, ou donnez à la section un titre plus clair.",
+      "rankedTooLow": "Regardez les passages fournis : s'ils répètent la même règle, archivez le doublon. Sinon, ajoutez des synonymes au bon document.",
+      "belowThreshold": "Ajoutez des synonymes au document, ou demandez de baisser le seuil de pertinence dans la configuration.",
+      "refused": "Si le bon passage a été fourni, relisez-le : la réponse y est-elle écrite clairement ?",
+      "missingWords": "Lisez la réponse : elle peut être juste avec d'autres mots. Dans ce cas, modifiez les mots attendus.",
+      "forbiddenWords": "Lisez la réponse. Si elle est gênante, précisez les consignes de l'assistant dans la configuration.",
+      "inventedSource": "Un visiteur aurait reçu un message prudent à la place. Si cela se répète, essayez un autre modèle d'IA.",
+      "answeredOffTopic": "Lisez la réponse. Si un document traite vraiment ce sujet, la question n'est plus hors sujet.",
+      "error": "Relancez le contrôle dans quelques minutes."
+    },
+    "references": "Questions de référence",
+    "referencesHint": "Des questions dont vous connaissez la bonne réponse. Chaque contrôle les pose toutes à l'assistant.",
+    "addQuestion": "Ajouter une question",
+    "editQuestion": "Modifier la question",
+    "question": "Question",
+    "questionHint": "Dans les mots de vos visiteurs, plutôt que dans ceux du document.",
+    "locale": "Langue de la réponse",
+    "offTopic": "Question hors sujet",
+    "offTopicHint": "L'assistant doit répondre qu'il ne sait pas. Vérifié par le contrôle complet seulement.",
+    "passages": "Où se trouve la réponse ?",
+    "passagesHint": "Si plusieurs passages conviennent, choisissez-les tous : un seul suffira.",
+    "choosePassage": "Choisir un passage",
+    "wholeDocument": "Tout le document",
+    "missingPassage": "{key} (n'est plus publié)",
+    "mustContain": "La réponse doit contenir (facultatif)",
+    "mustContainHint": "Un élément par ligne, le plus court possible : « 21 jours ».",
+    "mustNotContain": "La réponse ne doit pas contenir (facultatif)",
+    "mustNotContainHint": "Un élément par ligne.",
+    "add": "Ajouter",
+    "save": "Enregistrer",
+    "confirmDelete": "Supprimer cette question de référence ? Les rapports passés sont conservés.",
+    "visitors": "Questions récentes de vos visiteurs",
+    "visitorsHint": "Les réponses mal notées sont en premier. Reprenez-les ici, sans information personnelle.",
+    "badlyRated": "Mal notée",
+    "follow": "Reprendre",
+    "history": "Contrôles précédents",
+    "score": "{passed} sur {total}",
+    "open": "Ouvrir",
+    "openReport": "Ouvrir le rapport du {date}",
+    "quote": "« {w} »",
+    "status": {
+      "running": "en cours",
+      "done": "terminé",
+      "stopped": "arrêté",
+      "failed": "interrompu par une panne"
+    },
+    "published": "Document publié",
+    "publishedHint": "S'il est important, vérifiez que l'assistant retrouve toujours les bons passages.",
+    "goCheck": "Ouvrir le contrôle qualité",
+    "topic": "Thème :",
+    "topicHint": "Comme un visiteur qui aurait choisi ce thème."
+  }
+}

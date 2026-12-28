@@ -1,0 +1,4 @@
+{"id":"Q01","locale":"en","question":"How long can I keep a book?","expected_sections":["example/library-rules#2.1"],"must_contain":["21 days"],"must_not_contain":["I recommend"]}
+{"id":"Q02","locale":"fr","question":"Combien de temps puis-je garder un livre ?","expected_sections":["example/library-rules#2.1"],"must_contain":["21 jours"],"must_not_contain":["je vous conseille"]}
+{"id":"Q03","locale":"fr","question":"Que faire si je perds un document ?","expected_sections":["example/library-rules#2.3"],"must_contain":["rembours"],"must_not_contain":["je vous garantis"]}
+{"id":"Q04","locale":"en","question":"What is the capital of Peru?","expected_sections":[],"must_contain":["could not find"],"must_not_contain":["Lima"]}
