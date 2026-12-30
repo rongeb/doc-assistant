@@ -7,7 +7,7 @@ import { useQualityChecks } from '../src/composables/useQualityChecks.ts'
 import { setLocale } from '../src/i18n.ts'
 import QualityPage from '../src/pages/QualityPage.vue'
 import type { Check, ReferenceQuestion, Result, VisitorQuestion } from '../src/services/quality.ts'
-import { choose, deferred, failure, json, mockApi, noContent, render, t, withSetup } from './helpers.ts'
+import { choose, clickInDialog, deferred, dialog, failure, json, mockApi, noContent, render, t, withSetup } from './helpers.ts'
 
 const question = (fields: Partial<ReferenceQuestion> = {}): ReferenceQuestion =>
   ({ id: 'q1', locale: 'fr', question: 'Durée du prêt ?', collection: null, expectedPassages: ['rules#2.1'], mustContain: [], mustNotContain: [], ...fields })
@@ -198,13 +198,16 @@ describe('page', () => {
     expect((view.field(t('quality.question')).element as HTMLInputElement).value).toBe('Où garer mon vélo ?')
     expect(view.field(t('categories.label')).text(), 'dans la catégorie du visiteur').toBe('Java')
 
-    const confirm = vi.fn(() => false)
-    vi.stubGlobal('confirm', confirm)
-    await view.button(t('review.delete')).trigger('click')
-    expect(view.api.names()).not.toContain('DELETE /api/quality/questions/q1')
-    confirm.mockReturnValue(true)
     await view.button(t('review.delete')).trigger('click')
     await flushPromises()
+    expect(dialog()!.textContent).toContain(t('quality.deleteHint'))
+    await clickInDialog(t('documents.cancel'))
+    expect(dialog()).toBeNull()
+    expect(view.api.names()).not.toContain('DELETE /api/quality/questions/q1')
+    await view.button(t('review.delete')).trigger('click')
+    await flushPromises()
+    await clickInDialog(t('deletion.confirm'))
+    expect(dialog()).toBeNull()
     expect(view.api.names()).toContain('DELETE /api/quality/questions/q1')
   })
 

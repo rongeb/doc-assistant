@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { glob, readFile } from 'node:fs/promises'
 import { it } from 'node:test'
+import { MAX_TEXT_LENGTH } from '../src/ingestion/errors.ts'
 import { LOCALES } from '../src/locales.ts'
+import * as web from '../web/src/document-limits.ts'
 
 type Tree = { [key: string]: string | Tree }
 
@@ -28,4 +30,8 @@ it('chaque refus du serveur a son texte dans l\'interface', async () => {
   assert.ok(codes.length > 20)
   const { errors } = JSON.parse(await readFile('web/src/locales/en.json', 'utf8'))
   assert.deepEqual(codes.filter((code) => !(code in errors) && !internal.includes(code)), [])
+})
+
+it('l\'interface annonce la limite de texte que le serveur applique', () => {
+  assert.equal(web.MAX_TEXT_LENGTH, MAX_TEXT_LENGTH)
 })

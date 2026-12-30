@@ -3,6 +3,7 @@ import { computed, shallowRef, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import AlertList from '../components/AlertList.vue'
+import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog.vue'
 import ErrorAlert from '../components/ErrorAlert.vue'
 import ReviewDecision from '../components/ReviewDecision.vue'
 import RevisionEditor from '../components/RevisionEditor.vue'
@@ -35,8 +36,11 @@ async function submitThenSuggest(meta: Meta, markdown: string) {
   justApproved.value = await submit(meta, markdown) && revision.value?.status === 'approved'
 }
 
-async function removeAfterConfirmation() {
-  if (confirm(t('review.confirmDelete')) && await remove()) await router.push('/documents')
+const deleting = shallowRef(false)
+async function removeThenLeave() {
+  if (await remove()) await router.push('/documents')
+  // En cas d'échec, l'erreur se lit dans la page
+  else deleting.value = false
 }
 </script>
 
@@ -58,9 +62,12 @@ async function removeAfterConfirmation() {
 
     <RevisionEditor
       :key="revision.lockVersion" :revision="revision" :categories="names" :editable="editable" :publishes="publishes" :pending="pending"
-      @save="save" @submit="submitThenSuggest" @remove="removeAfterConfirmation"
+      @save="save" @submit="submitThenSuggest" @remove="deleting = true"
     />
     <RevisionHistory :events="revision.events" />
+    <ConfirmDeleteDialog
+      v-if="deleting" :title="revision.title" :hint="t('review.deleteHint')" :pending="pending" @confirm="removeThenLeave" @close="deleting = false"
+    />
   </template>
   <ErrorAlert v-if="errorCode ?? categoryError" :code="(errorCode ?? categoryError)!" />
   <ReviewDecision

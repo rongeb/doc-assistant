@@ -53,7 +53,8 @@
     "INTERRUPTED": "The answer was interrupted.",
     "ANSWER_FAILED": "The answer could not be written. You can try again.",
     "UNSUPPORTED_FORMAT": "This file format is not supported.",
-    "FILE_TOO_LARGE": "This file is too large.",
+    "FILE_TOO_LARGE": "This file is too large: 20 MB maximum.",
+    "TEXT_TOO_LONG": "This document contains {length} characters: {max} at most. Split it, for example by chapter, then upload each part.",
     "UNREADABLE_FILE": "Unreadable file: it may be damaged or protected.",
     "SCANNED_PDF": "This PDF contains no text: it is a scan, run text recognition (OCR) on it first.",
     "EMPTY_FILE": "No text was found in this file.",
@@ -165,7 +166,8 @@
   },
   "upload": {
     "file": "Drop a file",
-    "formats": "Word, Excel, PDF or HTML, 20 MB maximum",
+    "formats": "Word, Excel, PDF, HTML or Markdown (.md), 20 MB maximum",
+    "length": "{max} characters of text maximum, about 170 pages",
     "send": "Upload",
     "tips": {
       "subject": "One subject per document, with clear headings.",
@@ -221,7 +223,7 @@
     "save": "Save draft",
     "submit": "Submit for approval",
     "delete": "Delete",
-    "confirmDelete": "Delete this version permanently?",
+    "deleteHint": "The text and the original file are deleted. If this document is already published, the published version stays in service.",
     "decision": "Decision",
     "own": "You uploaded this document yourself: the history will show it.",
     "accept": "I have checked this point | I have checked these {n} points",
@@ -360,7 +362,7 @@
     "mustNotContainHint": "One item per line.",
     "add": "Add",
     "save": "Save",
-    "confirmDelete": "Delete this reference question? Past reports are kept.",
+    "deleteHint": "This reference question will no longer be checked. Past reports are kept.",
     "visitors": "Recent questions from your visitors",
     "visitorsHint": "Most recent first, without your reference questions. Reuse them here, without any personal information.",
     "rating": "Rating",
@@ -431,13 +433,13 @@
       },
       "size": {
         "title": "A reasonable size",
-        "text": "Up to about twenty pages, a document is easy to review and update. Beyond fifty or so, split it, for example by chapter: reviewing takes long, and mistakes slip through. The assistant itself only reads the relevant passages, so there is no need to split too much: if you can give the document a precise title, its size is probably right.",
+        "text": "Up to about twenty pages, a document is easy to review and update. Beyond fifty or so, split it, for example by chapter: reviewing takes long, and mistakes slip through. Beyond 500,000 characters, about 170 pages, it is refused. The assistant itself only reads the relevant passages, so there is no need to split too much: if you can give the document a precise title, its size is probably right.",
         "avoid": "A 200-page manual in a single file.\nOr, conversely, one file per paragraph.",
         "prefer": "One document per chapter:\n\"Membership\", 8 pages\n\"Loan rules\", 12 pages"
       },
       "headings": {
         "title": "Clear headings",
-        "text": "The document is split at each heading, and the heading goes with the passage. In Word, use the \"Heading 1\" to \"Heading 4\" styles: plain bold text is not a heading. In the converted text, they appear with ##, ### or ####.",
+        "text": "The document is split at each heading, and the heading goes with the passage. In Word, use the \"Heading 1\" to \"Heading 4\" styles: plain bold text is not a heading. In a Markdown file, start them with # signs. In the converted text, they appear with ##, ### or ####.",
         "avoid": "3. Miscellaneous provisions\nSee above.",
         "prefer": "Extending a loan\nA loan can be extended once, for 14 days."
       },

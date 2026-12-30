@@ -3,6 +3,7 @@ import { shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Locale } from '../i18n.ts'
 import type { PublishedPassage, QuestionFields, ReferenceQuestion } from '../services/quality.ts'
+import ConfirmDeleteDialog from './ConfirmDeleteDialog.vue'
 import ReferenceQuestionForm from './ReferenceQuestionForm.vue'
 import ReferenceQuestionList from './ReferenceQuestionList.vue'
 
@@ -18,13 +19,14 @@ const { t, locale } = useI18n<[], Locale>()
 
 /** Formulaire ouvert : nouvelle question (sans `id`) ou modification. */
 const form = shallowRef<{ key: number; id?: string; initial: QuestionFields } | null>(null)
+const deleting = shallowRef<ReferenceQuestion | null>(null)
 let key = 0
 
 function open(initial: Partial<QuestionFields>, id?: string) {
   form.value = { key: ++key, id, initial: { question: '', locale: locale.value, collection: null, expectedPassages: [], mustContain: [], mustNotContain: [], ...initial } }
 }
 function remove(q: ReferenceQuestion) {
-  if (!confirm(t('quality.confirmDelete'))) return
+  deleting.value = null
   if (form.value?.id === q.id) form.value = null
   emit('remove', q.id)
 }
@@ -41,7 +43,10 @@ function remove(q: ReferenceQuestion) {
     <UButton v-else :disabled="pending" variant="outline" @click="open({})">{{ t('quality.addQuestion') }}</UButton>
     <ReferenceQuestionList
       v-if="questions.length" :questions="questions" :pending="pending" :passage-label="passageLabel"
-      @edit="(q) => open(q, q.id)" @remove="remove"
+      @edit="(q) => open(q, q.id)" @remove="(q) => deleting = q"
+    />
+    <ConfirmDeleteDialog
+      v-if="deleting" :title="deleting.question" :hint="t('quality.deleteHint')" @confirm="remove(deleting)" @close="deleting = null"
     />
 
     <!-- de quoi en proposer d'autres : `open` remplit le formulaire -->

@@ -17,6 +17,7 @@ const CONVERTERS: Record<string, (file: Buffer) => Conversion | Promise<Conversi
   '.xls': async (file) => (await import('./office.ts')).excelToMarkdown(file),
   '.pdf': async (file) => (await import('./pdf.ts')).pdfToMarkdown(file),
   '.html': (file) => htmlToMarkdown(file.toString('utf8')),
+  '.md': async (file) => (await import('./markdown.ts')).normalizeMarkdown(file),
 }
 export const FORMATS = Object.keys(CONVERTERS)
 

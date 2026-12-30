@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, it } from 'node:test'
 import type { FastifyInstance } from 'fastify'
 import type { Pool } from 'pg'
+import { MAX_TEXT_LENGTH } from '../src/ingestion/errors.ts'
 import { hybridSearch } from '../src/search/hybrid.ts'
 import { createBrowser, createTestApp, createUser, type Browser } from './helpers/app.ts'
 import { createDatabase } from './helpers/database.ts'
@@ -75,6 +76,24 @@ it('du dépôt à la réponse : seul un administrateur valide, et la validation 
   assert.deepEqual(revision.events.map((e: any) => [e.action, e.userName]),
     [['revision_created', 'author'], ['revision_submitted', 'author'], ['revision_approved', 'admin']])
   assert.equal((await author.send('GET', '/api/documents')).json()[0].id, 'zebres')
+})
+
+it('un texte trop long est refusé dès le dépôt, avec sa longueur, sans laisser de brouillon', async () => {
+  const count = async () => (await db.query('SELECT count(*)::int AS n FROM revisions')).rows[0].n
+  const before = await count()
+  const refused = await upload(author, 'manuel.md', `## Manuel\n\n${'mot '.repeat(150_000)}`)
+  assert.equal(refused.statusCode, 422)
+  const { error, params } = refused.json()
+  assert.deepEqual([error, params], ['TEXT_TOO_LONG', { length: 600_010, max: MAX_TEXT_LENGTH }])
+  assert.equal(await count(), before)
+
+  const { id } = (await upload(author, 'court.md', `## Court\n\n${'a'.repeat(MAX_TEXT_LENGTH - 10)}`)).json()
+  const { lockVersion, meta: { id: _i, source_type: _t, source_ref: _r, status: _s, accepted_alerts: _a, ...meta }, markdown } = await read(id, author)
+  assert.equal(markdown.length, MAX_TEXT_LENGTH)
+  const save = (text: string) => author.send('PUT', `/api/revisions/${id}`, { lockVersion, meta, markdown: text })
+  assert.deepEqual((await save(`${markdown}b`)).json().params, { length: MAX_TEXT_LENGTH + 1, max: MAX_TEXT_LENGTH })
+  assert.equal((await save(`${markdown}\n`)).statusCode, 204, 'un texte accepté au dépôt peut toujours être enregistré')
+  assert.equal((await author.send('DELETE', `/api/revisions/${id}`)).statusCode, 204)
 })
 
 it('chacun ne voit que ses versions', async () => {

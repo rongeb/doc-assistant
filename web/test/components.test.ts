@@ -178,6 +178,18 @@ describe('relecture des documents', () => {
       expect(meta.public_url).toBeUndefined()
     })
 
+    it('un texte trop long ne s\'envoie pas, et le message dit de combien', async () => {
+      const { wrapper, button, markdown, emitted } = editor({ revision: { ...revision, sourceText: null, markdown: 'a'.repeat(500_001) } })
+      expect(wrapper.get('[role=alert]').text()).toContain('500,001 characters: 500,000 at most')
+      expect([t('review.submit'), t('review.save')].map((name) => disabled(button(name)))).toEqual([true, true])
+      await wrapper.get('form').trigger('submit')
+      expect(emitted('submit')).toEqual([])
+      expect(disabled(button(t('review.delete')))).toBe(false)
+      await markdown().setValue('a'.repeat(500_000))
+      expect(wrapper.find('[role=alert]').exists()).toBe(false)
+      expect(disabled(button(t('review.submit')))).toBe(false)
+    })
+
     it('soumettre envoie ce qui est à l\'écran, sans toucher à la version d\'origine', async () => {
       const { wrapper, markdown, emitted } = editor()
       await markdown().setValue('## Changed')
@@ -301,6 +313,21 @@ describe('documents', () => {
     expect(disabled(button(t('upload.send')))).toBe(false)
     await wrapper.get('form').trigger('submit')
     expect((emitted('upload')[0]![0] as File).name).toBe('rates.docx')
+  })
+
+  it('UploadForm annonce les limites et bloque un fichier trop lourd avant l\'envoi', async () => {
+    const { wrapper, button, emitted, text } = render(UploadForm, { pending: false })
+    expect(text()).toContain(t('upload.length', { max: '500,000' }))
+    const file = new File(['x'], 'manual.pdf')
+    Object.defineProperty(file, 'size', { value: 20 * 1024 * 1024 + 1 })
+    const input = wrapper.get('input[type=file]')
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+    await input.trigger('change')
+    await flushPromises()
+    expect(wrapper.get('[role=alert]').text()).toBe(t('errors.FILE_TOO_LARGE'))
+    expect(disabled(button(t('upload.send')))).toBe(true)
+    await wrapper.get('form').trigger('submit')
+    expect(emitted('upload')).toEqual([])
   })
 
   it('PageImportForm envoie l\'adresse sans les espaces', async () => {

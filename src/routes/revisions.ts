@@ -10,7 +10,7 @@ import {
 } from '../db/revisions.ts'
 import { FORMATS, isSupported, type Draft } from '../ingestion/convert.ts'
 import { MetadataSchema } from '../ingestion/document.ts'
-import { ServerBusy, TooComplex } from '../ingestion/errors.ts'
+import { checkTextLength, ServerBusy, TooComplex } from '../ingestion/errors.ts'
 import { DocumentId, ErrorBody, IdParams, UnknownCollection, UnknownDocument } from './schemas.ts'
 
 const NoFile = createError('NO_FILE', 'No file received', 400)
@@ -123,6 +123,7 @@ const revisionRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }
 
   async function create(user: User, revision: NewRevision): Promise<string> {
+    checkTextLength(revision.markdown)          // avant tout enregistrement : un brouillon trop long ne pourrait plus être modifié
     const id = await createRevision(db, user.id, revision)
     if (!id) throw new UnknownCollection()
     return id
@@ -149,15 +150,17 @@ const revisionRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.put('/:id', {
     schema: {
       params: IdParams,
-      body: Type.Object({ ...Lock, meta: EditableMeta, markdown: Type.String({ minLength: 1, maxLength: 2_000_000 }) }),
+      body: Type.Object({ ...Lock, meta: EditableMeta, markdown: Type.String({ minLength: 1 }) }),
       response: Done,
     },
     bodyLimit: 8 * 1024 * 1024,
   }, async (req, reply) => {
+    const markdown = req.body.markdown.trim()
+    checkTextLength(markdown)
     const revision = await load(req.user!, req.params.id)
     const { id, source_type, source_ref, status, accepted_alerts } = revision.meta
     const meta = { ...req.body.meta, id, source_type, source_ref, status, accepted_alerts } as Revision['meta']
-    const outcome = await updateRevision(db, req.user!.id, revision, req.body.lockVersion, meta, req.body.markdown.trim())
+    const outcome = await updateRevision(db, req.user!.id, revision, req.body.lockVersion, meta, markdown)
     if (outcome === 'unknownCollection') throw new UnknownCollection()
     if (outcome === 'stale') throw new Stale()
     return reply.code(204).send(null)

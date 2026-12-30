@@ -74,8 +74,30 @@ test('un fichier Excel est converti, et l\'original se télécharge', async ({ p
   await page.getByRole('link', { name: /Tarifs 2026\.xlsx/ }).click()
   expect((await readFile(await (await download).path())).equals(file.buffer)).toBe(true)
 
-  page.on('dialog', (dialog) => dialog.accept())
   await button(page, en.review.delete).click()
+  await page.getByRole('dialog').getByRole('button', { name: en.deletion.confirm }).click()
+  await expect(page).toHaveURL('/documents')
+})
+
+test('un fichier Markdown garde son texte, et son titre devient celui du document', async ({ page }) => {
+  await signIn(page, CONTRIBUTOR)
+  await upload(page, { name: 'notes.md', mimeType: 'text/markdown', buffer: Buffer.from('---\nstatus: approved\n---\n\n# Prêt de jeux\n\n## Durée\n\nUn jeu se garde **7 jours**.\n') })
+  await expect(converted(page)).toHaveValue('## Prêt de jeux\n\n## Durée\n\nUn jeu se garde **7 jours**.')
+  await expect(page.getByLabel(en.fields.title)).toHaveValue('Prêt de jeux')
+  await expect(page.getByText(en.status.draft, { exact: true })).toBeVisible()
+
+  await button(page, en.review.delete).click()
+  await page.getByRole('dialog').getByRole('button', { name: en.deletion.confirm }).click()
+  await expect(page).toHaveURL('/documents')
+})
+
+test('un texte trop long est refusé au dépôt, avec sa longueur et un conseil', async ({ page }) => {
+  await signIn(page, CONTRIBUTOR)
+  await page.goto('/documents')
+  await expect(page.getByText('500,000 characters of text maximum')).toBeVisible()
+  await page.locator('input[type=file]').setInputFiles({ name: 'manuel.md', mimeType: 'text/markdown', buffer: Buffer.from(`# Manuel\n\n${'mot '.repeat(150_000)}`) })
+  await button(page, en.upload.send).click()
+  await expect(page.getByRole('alert')).toContainText('This document contains 600,010 characters: 500,000 at most.')
   await expect(page).toHaveURL('/documents')
 })
 

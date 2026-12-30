@@ -53,7 +53,8 @@
     "INTERRUPTED": "La réponse a été interrompue.",
     "ANSWER_FAILED": "La réponse n'a pas pu être rédigée. Vous pouvez réessayer.",
     "UNSUPPORTED_FORMAT": "Ce format de fichier n'est pas pris en charge.",
-    "FILE_TOO_LARGE": "Ce fichier est trop volumineux.",
+    "FILE_TOO_LARGE": "Ce fichier est trop volumineux : 20 Mo maximum.",
+    "TEXT_TOO_LONG": "Ce document contient {length} caractères, pour {max} au maximum. Séparez-le, par exemple par chapitre, puis déposez chaque partie.",
     "UNREADABLE_FILE": "Fichier illisible : il est peut-être abîmé ou protégé.",
     "SCANNED_PDF": "Ce PDF ne contient pas de texte : c'est un document scanné, à passer d'abord à la reconnaissance de texte (OCR).",
     "EMPTY_FILE": "Aucun texte trouvé dans ce fichier.",
@@ -165,7 +166,8 @@
   },
   "upload": {
     "file": "Déposer un fichier",
-    "formats": "Word, Excel, PDF ou HTML, 20 Mo maximum",
+    "formats": "Word, Excel, PDF, HTML ou Markdown (.md), 20 Mo maximum",
+    "length": "{max} caractères de texte maximum, soit environ 170 pages",
     "send": "Déposer",
     "tips": {
       "subject": "Un sujet par document, avec des titres clairs.",
@@ -221,7 +223,7 @@
     "save": "Enregistrer le brouillon",
     "submit": "Soumettre à validation",
     "delete": "Supprimer",
-    "confirmDelete": "Supprimer définitivement cette version ?",
+    "deleteHint": "Le texte et le fichier d'origine sont supprimés. Si ce document est déjà publié, la version publiée reste en service.",
     "decision": "Décision",
     "own": "Vous avez déposé ce document vous-même : l'historique le montrera.",
     "accept": "J'ai vérifié ce point | J'ai vérifié ces {n} points",
@@ -360,7 +362,7 @@
     "mustNotContainHint": "Un élément par ligne.",
     "add": "Ajouter",
     "save": "Enregistrer",
-    "confirmDelete": "Supprimer cette question de référence ? Les rapports passés sont conservés.",
+    "deleteHint": "Cette question de référence ne sera plus contrôlée. Les rapports passés sont conservés.",
     "visitors": "Questions récentes de vos visiteurs",
     "visitorsHint": "Les plus récentes d'abord, sans vos questions de référence. Reprenez-les ici, sans information personnelle.",
     "rating": "Note",
@@ -431,13 +433,13 @@
       },
       "size": {
         "title": "Une taille raisonnable",
-        "text": "Jusqu'à une vingtaine de pages, un document se relit et se met à jour facilement. Au-delà d'une cinquantaine, découpez-le, par exemple par chapitre : la relecture devient longue, et des erreurs passent. L'assistant, lui, ne lit que les passages utiles. Inutile donc de découper à l'excès : si vous pouvez donner au document un titre précis, sa taille est sans doute bonne.",
+        "text": "Jusqu'à une vingtaine de pages, un document se relit et se met à jour facilement. Au-delà d'une cinquantaine, découpez-le, par exemple par chapitre : la relecture devient longue, et des erreurs passent. Au-delà de 500 000 caractères, soit environ 170 pages, il est refusé. L'assistant, lui, ne lit que les passages utiles. Inutile donc de découper à l'excès : si vous pouvez donner au document un titre précis, sa taille est sans doute bonne.",
         "avoid": "Un manuel de 200 pages en un seul fichier.\nOu, à l'inverse, un fichier par paragraphe.",
         "prefer": "Un document par chapitre :\n« Inscriptions », 8 pages\n« Règles de prêt », 12 pages"
       },
       "headings": {
         "title": "Des titres clairs",
-        "text": "Le document est découpé à chaque titre, et le titre accompagne le passage. Dans Word, utilisez les styles « Titre 1 » à « Titre 4 » : un simple texte en gras n'est pas un titre. Dans le texte converti, ils apparaissent avec ##, ### ou ####.",
+        "text": "Le document est découpé à chaque titre, et le titre accompagne le passage. Dans Word, utilisez les styles « Titre 1 » à « Titre 4 » : un simple texte en gras n'est pas un titre. Dans un fichier Markdown, commencez-les par des #. Dans le texte converti, ils apparaissent avec ##, ### ou ####.",
         "avoid": "3. Dispositions diverses\nVoir ci-dessus.",
         "prefer": "Prolonger un prêt\nUn prêt peut être prolongé une fois, de 14 jours."
       },

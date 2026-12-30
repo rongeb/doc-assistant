@@ -9,7 +9,7 @@
 
 **English** · [Français](README.fr.md)
 
-A self-hosted assistant that answers questions from **your own documents** and cites its sources. Upload Word, Excel, PDF or HTML files, or give the address of a web page, review the converted text, approve it: the assistant can then use it.
+A self-hosted assistant that answers questions from **your own documents** and cites its sources. Upload Word, Excel, PDF, HTML or Markdown files, or give the address of a web page, review the converted text, approve it: the assistant can then use it.
 
 ![A question about library loans, answered in one sentence with the section it comes from](docs/images/assistant.png)
 
@@ -34,7 +34,7 @@ Most document chatbots index whatever you give them. Here, **nothing is used in 
 
 ```mermaid
 flowchart LR
-  A[Word, Excel, PDF, HTML, web page] --> B[Markdown draft + alerts]
+  A[Word, Excel, PDF, HTML, Markdown, web page] --> B[Markdown draft + alerts]
   B --> C{Administrator}
   C -- rejects, with a reason --> B
   C -- approves --> D[(PostgreSQL + pgvector)]
@@ -256,7 +256,8 @@ The default settings, including the 90-day retention and the notice shown to vis
 ## Known limits
 
 - Scanned PDFs are refused: there is no OCR.
-- Files are limited to 20 MB. `.doc` files must first be saved as `.docx`.
+- Files are limited to 20 MB, and their text to 500,000 characters (about 170 pages): split longer documents, for example by chapter. `.doc` files must first be saved as `.docx`.
+- In a Markdown file, images are not read, and only the title of the YAML header is kept.
 - Web pages are imported once, not kept in sync. Pages behind a sign-in cannot be imported, and text added by JavaScript is missed.
 - Each question is answered on its own; the assistant does not remember the previous one.
 - An AI model can still misread a source. Citations are there so that readers can check.
@@ -288,7 +289,7 @@ The code and interface text are in English; code comments and test names are in 
 
 ## Deployment
 
-`npm run build:web` creates `web/dist`. Serve it with your web server, forward `/api` to Fastify (`npm start`), and return `index.html` for other addresses. Set `PUBLIC_URL` to your `https` address and `TRUST_PROXY` to the address of your reverse proxy, so that rate limits apply per visitor. Its read timeout must stay above `CONVERSION_TIMEOUT_SECONDS` (Nginx waits 60 seconds by default). The two conversion processes use 200 to 600 MB of memory in total, and up to 1 GB each on a very large document.
+`npm run build:web` creates `web/dist`. Serve it with your web server, forward `/api` to Fastify (`npm start`), and return `index.html` for other addresses. Set `PUBLIC_URL` to your `https` address and `TRUST_PROXY` to the address of your reverse proxy, so that rate limits apply per visitor. Its read timeout must stay above `CONVERSION_TIMEOUT_SECONDS` (Nginx waits 60 seconds by default), and it must accept 20 MB files (Nginx stops at 1 MB by default: set `client_max_body_size 21m;`). The two conversion processes use 200 to 600 MB of memory in total, and up to 1 GB each on a very large document.
 
 The [French documentation](README.fr.md) goes further: bulk import, document header fields, API routes and adding a language.
 

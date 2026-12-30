@@ -40,6 +40,17 @@ describe('dépôt d\'un document', () => {
     expect(view.alert().text()).toContain(expected)
   })
 
+  it('texte trop long : le message cite les nombres dans la langue choisie', async () => {
+    setLocale('fr')
+    const view = await page({
+      'POST /api/revisions?collection=general': () => json({ error: 'TEXT_TOO_LONG', params: { length: 2863807, max: 500000 } }, 422),
+    })
+    await chooseFile(view)
+    await view.wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(view.alert().text().replace(/\s/g, ' ')).toContain('Ce document contient 2 863 807 caractères, pour 500 000 au maximum.')
+  })
+
   it('le fichier : bloqué pendant la conversion, puis on peut réessayer après un refus', async () => {
     const first = deferred<Response>()
     let attempts = 0

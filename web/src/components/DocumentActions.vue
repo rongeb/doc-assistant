@@ -14,7 +14,7 @@ const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
 const router = useRouter()
 const { user } = useSession()
-const { pending, errorCode, run } = useAction()
+const { pending, errorCode, errorParams, run } = useAction()
 const deleting = shallowRef(false)
 const isAdmin = computed(() => user.value?.role === 'admin')
 
@@ -41,7 +41,7 @@ const remove = () => apply(() => deleteDocument(documentId))
         <UButton size="sm" color="error" variant="outline" :disabled="pending" @click="deleting = true">{{ t('review.delete') }}</UButton>
       </template>
     </div>
-    <ErrorAlert v-if="errorCode && !deleting" :code="errorCode" />
+    <ErrorAlert v-if="errorCode && !deleting" :code="errorCode" :params="errorParams" />
     <DeleteDocumentDialog
       v-if="deleting" :title="title" :version-count="versionCount" :can-archive="!archived" :pending="pending" :error-code="errorCode"
       @confirm="remove" @archive="setArchived(true)" @close="deleting = false"

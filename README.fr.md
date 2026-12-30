@@ -185,7 +185,7 @@ Il n'y a pas de second facteur pour la connexion par mot de passe ; Google et Mi
 
 ## Ajouter des documents
 
-1. **Déposer.** Sur l'écran `/documents`, un fichier Word, Excel, PDF ou HTML est converti en Markdown, en brouillon. Pour une page web publique, donnez simplement son adresse : le serveur la télécharge et garde le lien, affiché ensuite avec la source.
+1. **Déposer.** Sur l'écran `/documents`, un fichier Word, Excel, PDF, HTML ou Markdown est converti en Markdown, en brouillon. Pour une page web publique, donnez simplement son adresse : le serveur la télécharge et garde le lien, affiché ensuite avec la source.
 2. **Relire.** Le texte d'origine et le texte converti sont côte à côte. Les alertes signalent les montants et durées modifiés, les titres absents, les blocs trop longs et les tableaux irréguliers. Corrigez, puis soumettez.
 3. **Valider.** Un administrateur valide ou refuse. **La validation indexe aussitôt le document** ; si l'indexation échoue, rien n'est publié et l'ancienne version reste en service.
 
@@ -206,6 +206,12 @@ Les administrateurs gèrent la liste sur l'écran `/categories`. Un document va 
 - Une section citée dans « Sections liées » est jointe à la réponse même si elle est dans une autre catégorie.
 - C'est un critère de recherche, pas un droit d'accès : tous les visiteurs voient toutes les catégories.
 
+### Déposer un fichier Markdown
+
+- Le texte est gardé tel quel, sauf les titres, qui changent de niveau, et les tableaux, qui reçoivent des barres au bord s'ils n'en ont pas. Un titre unique en `#` devient `##` et donne son nom au document ; s'il y en a plusieurs, tous les titres descendent d'un niveau.
+- L'en-tête YAML éventuel est retiré, et seul son `title` est repris : le statut, la catégorie et la validation se décident dans l'interface.
+- Les images ne sont pas lues, et les liens vers d'autres fichiers ne mènent nulle part.
+
 ### Importer une page par son adresse
 
 - La page est copiée une fois : si elle change en ligne, utilisez « Remplacer » sur le document publié et redonnez son adresse.
@@ -217,8 +223,9 @@ Les administrateurs gèrent la liste sur l'écran `/categories`. Un document va 
 Le serveur convertit et découpe les documents dans deux processus séparés (`src/ingestion/processor.ts`) : il continue de répondre pendant ce temps, et un fichier piégé ne peut ni le bloquer ni l'arrêter.
 
 - Au-delà de `CONVERSION_TIMEOUT_SECONDS` (30 par défaut, de 1 à 600) ou de 1 Go de mémoire, le document est refusé et rien n'est enregistré ni publié. Le temps d'attente ne compte pas.
+- Un fichier peut peser 20 Mo, mais son texte est limité à 500 000 caractères (environ 170 pages) : au-delà, il est refusé dès le dépôt, avant tout brouillon. Séparez-le, par exemple par chapitre.
 - Dix documents au plus attendent leur tour ; ensuite, l'interface demande de réessayer.
-- Les commandes `convert`, `import-site` et `corpus:index` travaillent directement, sans cette limite.
+- Les commandes `convert`, `import-site` et `corpus:index` travaillent directement, sans ces limites.
 
 ### Importer en masse
 
@@ -308,7 +315,7 @@ Pour ajouter une langue : un fichier dans `web/src/locales`, puis une entrée da
 
 `npm run build:web` produit `web/dist`, à servir par votre serveur web, qui relaie `/api` vers Fastify et renvoie `index.html` pour les autres adresses. Derrière ce relais, mettez dans `TRUST_PROXY` l'adresse de ce relais (`127.0.0.1` s'il est sur la même machine), sinon la limite de débit compte tous les visiteurs ensemble. Seules les adresses indiquées sont crues : un visiteur ne peut pas en inventer une autre avec l'en-tête `X-Forwarded-For`. Renseignez aussi `PUBLIC_URL` en `https`. Avec plusieurs instances de Fastify, cette limite demande un stockage partagé (Redis).
 
-Le délai de lecture du relais doit rester supérieur à `CONVERSION_TIMEOUT_SECONDS` (60 secondes par défaut pour Nginx : `proxy_read_timeout`). Prévoyez 200 à 600 Mo de mémoire au total pour les deux processus de conversion, et jusqu'à 1 Go chacun pour un très gros document.
+Le délai de lecture du relais doit rester supérieur à `CONVERSION_TIMEOUT_SECONDS` (60 secondes par défaut pour Nginx : `proxy_read_timeout`). Il doit aussi laisser passer des fichiers de 20 Mo : Nginx s'arrête à 1 Mo par défaut (`client_max_body_size 21m;`). Prévoyez 200 à 600 Mo de mémoire au total pour les deux processus de conversion, et jusqu'à 1 Go chacun pour un très gros document.
 
 ### Données conservées
 

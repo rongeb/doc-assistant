@@ -60,6 +60,54 @@ describe('conversions', () => {
     assert.match(document, /\| Lundi \| 8 heures sauf fériés \|/)
   })
 
+  describe('Markdown', () => {
+    const convert = async (text: string | Buffer) => {
+      const { meta, markdown, alerts } = await convertFile(Buffer.from(text as string), 'mes notes.md')
+      return { title: meta.title, markdown, alerts, meta }
+    }
+
+    it('un titre unique nomme le document et devient ##, le reste est gardé tel quel', async () => {
+      const { title, markdown, alerts, meta } = await convert('\uFEFF# Aide au **prêt**\r\n\r\n## Durée\r\n\r\n- 21 *jours*\r\n- `code`\r\n\r\n##### Détail')
+      assert.equal(title, 'Aide au prêt')
+      assert.equal(markdown, '## Aide au **prêt**\n\n## Durée\n\n- 21 *jours*\n- `code`\n\n##### Détail')
+      assert.equal(meta.source_type, 'md')
+      assert.deepEqual(alerts, [])
+    })
+
+    it('plusieurs # : tout descend d\'un niveau, sans dépasser ####', async () => {
+      const { title, markdown } = await convert('# Un\n\n## A\n\n#### B\n\n# Deux\n\ntexte')
+      assert.equal(title, 'mes notes')
+      assert.equal(markdown, '## Un\n\n### A\n\n#### B\n\n## Deux\n\ntexte')
+    })
+
+    it('titres soulignés reconnus ; un # dans du code n\'est pas un titre', async () => {
+      const { title, markdown } = await convert('Aide\n====\n\nDurée\n-----\n\n```sh\n# commentaire\n```\n\n---\n\n> # cité')
+      assert.equal(title, 'Aide')
+      assert.equal(markdown, '## Aide\n\n\n## Durée\n\n\n```sh\n# commentaire\n```\n\n---\n\n> # cité')
+    })
+
+    it('un tableau sans barres au bord les reçoit', async () => {
+      const { markdown, alerts } = await convert('## T\n\nJour | Durée\n--- | ---\nLundi | 8 heures\nMardi \\| férié | 0 |\n\na | b')
+      assert.equal(markdown, '## T\n\n| Jour | Durée |\n| --- | --- |\n| Lundi | 8 heures |\n| Mardi \\| férié | 0 |\n\na | b')
+      assert.deepEqual(alerts, [])
+    })
+
+    it('l\'en-tête YAML ne donne que le titre, jamais le statut ni la catégorie', async () => {
+      const { title, markdown, meta } = await convert('---\ntitle: Mon guide\nstatus: approved\ncollection: rh\napproved_by: moi\n---\n\n# Aide\n\nok')
+      assert.equal(title, 'Mon guide')
+      assert.equal(markdown, '## Aide\n\nok')
+      assert.deepEqual([meta.status, meta.collection, meta.approved_by], ['draft', 'general', undefined])
+      assert.match((await convert('---\nUne phrase\n---\n\nok')).markdown, /Une phrase/, 'de simples traits de séparation')
+    })
+
+    it('anciens encodages Windows lus, fichier binaire refusé', async () => {
+      assert.equal((await convert(Buffer.from('## Été', 'latin1'))).markdown, '## Été')
+      assert.equal((await convert(Buffer.from('\uFEFF## Été', 'utf16le'))).markdown, '## Été')
+      await assert.rejects(convert(Buffer.from([0x50, 0x4b, 3, 4, 0, 0])), /Binary content/)
+      await assert.rejects(convert('---\ntitle: x\n---\n'), { code: 'EMPTY_FILE' })
+    })
+  })
+
   it('PDF : titres devinés et pieds de page retirés', () => {
     assert.equal(rebuildHeadings('CHAPITRE 2 Emprunter\n2.1 Durée\nTexte\n2.1.1 Livres'), '## CHAPITRE 2 Emprunter\n\n### 2.1 Durée\n\nTexte\n\n#### 2.1.1 Livres')
     assert.deepEqual(removeHeadersAndFooters(['Un\nPage 1 sur 3', 'Deux\nPage 2 sur 3', 'Trois\nPage 3 sur 3']), ['Un', 'Deux', 'Trois'])

@@ -20,7 +20,7 @@ const router = useRouter()
 const { user } = useSession()
 const { revisions, documents, loaded, errorCode: listError, reload } = useDocumentLists()
 const { names, errorCode: categoryError } = useCategories()
-const { pending, errorCode: uploadError, run } = useAction()
+const { pending, errorCode: uploadError, errorParams, run } = useAction()
 const category = shallowRef(DEFAULT_CATEGORY)
 /** Document que le prochain fichier ou la prochaine page remplacera, demandé dans l'adresse. */
 const replaced = computed(() => documents.value.find((d) => d.id === route.query.replace))
@@ -50,7 +50,7 @@ const cancelReplacement = () => router.replace({ query: { ...route.query, replac
   <CategoryPicker v-else v-model="category" :names="names" class="max-w-xs" />
   <UploadForm :pending="pending" @upload="(file) => send((destination) => uploadFile(file, destination))" />
   <PageImportForm :pending="pending" @import="(url) => send((destination) => importPage(url, destination))" />
-  <ErrorAlert v-if="errorCode" :code="errorCode" />
+  <ErrorAlert v-if="errorCode" :code="errorCode" :params="errorParams" />
 
   <DocumentTabs v-if="loaded" :revisions="revisions" :documents="documents" :is-admin="user?.role === 'admin'" @changed="reload" />
 </template>

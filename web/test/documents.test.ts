@@ -200,19 +200,49 @@ describe('approbation automatique', () => {
     expect(toggle.attributes('aria-checked')).toBe('true')
   })
 
-  async function page(fields: Record<string, unknown>, autoApprove = true) {
+  async function page(fields: Record<string, unknown>, autoApprove = true, remove: Response = noContent()) {
     let state = {
       ...revision('r1', 'draft'), lockVersion: 1, markdown: '## Rates', alerts: [], sourceName: null, sourceText: null, reviewerName: null, rejectionReason: null, events: [],
       meta: { title: 'Rates', collection: 'general', document_type: 'd', tags: [], synonyms: [], related_references: [] }, ...fields,
     }
-    await as('admin', {
+    const api = await as('admin', {
       'GET /api/collections/all': () => json([]), 'GET /api/revisions/r1': () => json(state), 'PUT /api/revisions/r1': noContent,
+      'DELETE /api/revisions/r1': () => remove,
       'POST /api/revisions/r1/submit': () => { state = { ...state, status: 'approved', lockVersion: 2 }; return noContent() },
     }, autoApprove)
     const view = render(RevisionPage, { id: 'r1' })
     await flushPromises()
-    return view
+    return { ...view, api }
   }
+  const DELETE = 'DELETE /api/revisions/r1'
+  async function askToDelete(view: Awaited<ReturnType<typeof page>>) {
+    await view.button(t('review.delete')).trigger('click')
+    await flushPromises()
+  }
+
+  it('un brouillon ne se supprime qu\'après confirmation ; annuler garde la saisie', async () => {
+    const view = await page({})
+    await view.field(t('fields.title')).setValue('Titre corrigé')
+    await askToDelete(view)
+    expect(dialog()!.textContent).toContain(t('review.deleteHint'))
+    await clickInDialog(t('documents.cancel'))
+    expect(dialog()).toBeNull()
+    expect(view.api.names()).not.toContain(DELETE)
+    expect((view.field(t('fields.title')).element as HTMLInputElement).value).toBe('Titre corrigé')
+
+    await askToDelete(view)
+    await clickInDialog(t('deletion.confirm'))
+    expect(view.api.names()).toContain(DELETE)
+    expect(view.wrapper.vm.$router.currentRoute.value.path).toBe('/documents')
+  })
+
+  it('une suppression refusée ferme la fenêtre et s\'explique dans la page', async () => {
+    const view = await page({}, true, failure('STALE_REVISION'))
+    await askToDelete(view)
+    await clickInDialog(t('deletion.confirm'))
+    expect(dialog()).toBeNull()
+    expect(view.text()).toContain(t('errors.STALE_REVISION'))
+  })
 
   it('soumettre publie, et le dit avant comme après', async () => {
     const view = await page({})

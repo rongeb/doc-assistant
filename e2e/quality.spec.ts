@@ -68,8 +68,8 @@ test('questions de référence, contrôle rapide, contrôle complet et rapport',
   await expect(report).toContainText('3 questions out of 3 pass')
   await expect(report).toContainText('0 new failures since the previous check, 1 question fixed')
 
-  page.on('dialog', (dialog) => dialog.accept())
   await references.getByRole('listitem').filter({ hasText: visitor }).getByRole('button', { name: en.review.delete }).click()
+  await page.getByRole('dialog').getByRole('button', { name: en.deletion.confirm }).click()
   await expect(references.getByRole('listitem')).toHaveCount(2)
 })
 
