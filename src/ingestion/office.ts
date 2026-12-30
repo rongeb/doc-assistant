@@ -1,8 +1,9 @@
-import * as cheerio from 'cheerio'
+import { removeElement } from 'domutils'
 import mammoth from 'mammoth'
+import { adapter } from 'parse5-htmlparser2-tree-adapter'
 import * as XLSX from 'xlsx'
 import type { Conversion } from './convert.ts'
-import { htmlToMarkdown } from './html.ts'
+import { findAll, htmlToMarkdown, innerHtml, parseHtml } from './html.ts'
 
 export async function wordToMarkdown(file: Buffer): Promise<Conversion> {
   // Titre 1 → ##, pour rester dans les niveaux attendus par le découpage
@@ -14,14 +15,21 @@ export async function wordToMarkdown(file: Buffer): Promise<Conversion> {
     ],
   })
 
-  const $ = cheerio.load(html)
-  $('img').remove()
+  const page = parseHtml(html)
+  findAll('img', page).forEach(removeElement)
   // Turndown ne convertit un tableau que si sa 1re ligne est un en-tête,
   // et les paragraphes dans les cellules cassent les lignes Markdown
-  $('td p, th p').each((_, p) => { $(p).replaceWith(`${$(p).html()} `) })
-  $('table tr:first-child > td').each((_, td) => { td.tagName = 'th' })
+  for (const p of findAll('td p, th p', page)) {
+    for (const child of [...p.children]) {
+      adapter.detachNode(child)
+      adapter.insertBefore(p.parent!, child, p)
+    }
+    adapter.insertTextBefore(p.parent!, ' ', p)
+    removeElement(p)
+  }
+  for (const td of findAll('table tr:first-child > td', page)) td.name = 'th'
 
-  const { markdown } = htmlToMarkdown($.html())
+  const { markdown } = htmlToMarkdown(innerHtml(page))
   const { value: sourceText } = await mammoth.extractRawText({ buffer: file })
   return { markdown, sourceText }
 }

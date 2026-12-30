@@ -1,5 +1,8 @@
-import * as cheerio from 'cheerio'
-import type { AnyNode } from 'domhandler'
+import { selectAll, selectOne } from 'css-select'
+import type { AnyNode, Document, Element } from 'domhandler'
+import { removeElement, textContent } from 'domutils'
+import { parse, serialize } from 'parse5'
+import { adapter as treeAdapter } from 'parse5-htmlparser2-tree-adapter'
 import TurndownService from 'turndown'
 import { gfm } from 'turndown-plugin-gfm'
 
@@ -15,14 +18,19 @@ const NOISE = [
 // Du plus précis au plus large : à adapter si un site range son contenu ailleurs
 const CONTENT = ['main', 'article', '#content', '.content', 'body']
 
-export function htmlToMarkdown(html: string, url?: string): { title: string; markdown: string; sourceText: string } {
-  const $ = cheerio.load(html)
-  const title = $('h1').first().text().trim() || $('title').first().text().trim()
-  $(NOISE).remove()
-  const container = CONTENT.map((s) => $(s).first()).find((c) => c.length) ?? $('body')
+export const parseHtml = (html: string): Document => parse(html, { treeAdapter })
+export const innerHtml = (node: Document | Element): string => serialize(node, { treeAdapter })
+export const findAll = (selector: string, root: Document) => selectAll<AnyNode, Element>(selector, root)
+const findFirst = (selector: string, root: Document) => selectOne<AnyNode, Element>(selector, root)
 
-  const sourceText = prepare(container.contents().get(), url)
-  const markdown = turndown.turndown(container.html() ?? '')
+export function htmlToMarkdown(html: string, url?: string): { title: string; markdown: string; sourceText: string } {
+  const page = parseHtml(html)
+  const title = ['h1', 'title'].map((s) => textContent(findFirst(s, page) ?? []).trim()).find(Boolean) ?? ''
+  findAll(NOISE, page).forEach(removeElement)
+  const container = CONTENT.map((s) => findFirst(s, page)).find((c) => c !== null) ?? page
+
+  const sourceText = prepare(container.children, url)
+  const markdown = turndown.turndown(innerHtml(container))
     .replace(/[ \t]+$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
@@ -34,7 +42,7 @@ const SEPARATED = new Set(['td', 'th', 'br', 'p', 'li', 'div', 'section', 'tr', 
 
 /**
  * Adapte titres et liens, et renvoie le texte de la page.
- * Un seul parcours, sans récursion : une recherche cheerio par balise devient très lente sur une grande page.
+ * Un seul parcours, sans récursion : une recherche par balise devient très lente sur une grande page.
  */
 function prepare(nodes: AnyNode[], url?: string): string {
   const text: string[] = []

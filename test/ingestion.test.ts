@@ -48,6 +48,18 @@ describe('conversions', () => {
     assert.equal(sourceText.match(/texte\n/g)?.length, 40_000)
   })
 
+  it('HTML : des balises très imbriquées ne font pas échouer la conversion', () => {
+    const { markdown } = htmlToMarkdown(`<main>${'<div>'.repeat(3000)}<h1>Aide</h1>${'</div>'.repeat(3000)}</main>`)
+    assert.equal(markdown, '## Aide')
+  })
+
+  it('Word : plusieurs paragraphes d\'une cellule restent sur une ligne', async () => {
+    const p = (text: string) => `<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`
+    const row = (...cells: string[]) => `<w:tr>${cells.map((c) => `<w:tc>${c}</w:tc>`).join('')}</w:tr>`
+    const { document } = await convertToText(createWord(`<w:tbl>${row(p('Jour'), p('Durée'))}${row(p('Lundi'), p('8 heures') + p('sauf fériés'))}</w:tbl>`), 'horaires.docx')
+    assert.match(document, /\| Lundi \| 8 heures sauf fériés \|/)
+  })
+
   it('PDF : titres devinés et pieds de page retirés', () => {
     assert.equal(rebuildHeadings('CHAPITRE 2 Emprunter\n2.1 Durée\nTexte\n2.1.1 Livres'), '## CHAPITRE 2 Emprunter\n\n### 2.1 Durée\n\nTexte\n\n#### 2.1.1 Livres')
     assert.deepEqual(removeHeadersAndFooters(['Un\nPage 1 sur 3', 'Deux\nPage 2 sur 3', 'Trois\nPage 3 sur 3']), ['Un', 'Deux', 'Trois'])

@@ -1,6 +1,6 @@
 {
   "name": "doc-assistant",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Assistant that answers questions from a document corpus (RAG)",
   "license": "GPL-3.0-or-later",
@@ -43,8 +43,9 @@
     "@node-rs/argon2": "^2.2.2",
     "ai": "^7.1.21",
     "ajv-formats": "^3.0.1",
-    "cheerio": "^1.2.0",
     "close-with-grace": "^2.5.0",
+    "css-select": "^7.0.0",
+    "domutils": "^4.1.2",
     "env-schema": "^8.0.2",
     "fast-xml-parser": "^5.12.2",
     "fastify": "^5.12.10",
@@ -53,6 +54,8 @@
     "mammoth": "^1.13.1",
     "nodemailer": "^11.4.1",
     "openid-client": "^6.9.1",
+    "parse5": "^8.1.1",
+    "parse5-htmlparser2-tree-adapter": "^8.0.2",
     "pg": "^8.23.1",
     "pgvector": "^0.3.1",
     "turndown": "^7.2.5",
@@ -72,7 +75,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/turndown": "^5.0.6",
-    "domhandler": "^5.0.3",
+    "domhandler": "^6.0.1",
     "jose": "^6.3.1",
     "typescript": "^6.0.3"
   }
