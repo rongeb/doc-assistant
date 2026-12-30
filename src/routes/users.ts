@@ -96,7 +96,8 @@ const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
       const { rows: admins } = await client.query(`SELECT id FROM users WHERE role = 'admin' AND NOT disabled ORDER BY id FOR UPDATE`)
       if (!admins.some((a) => a.id === req.user!.id)) throw new OwnAccount()
       const { rows } = await client.query(
-        'UPDATE users SET role = COALESCE($2, role), disabled = COALESCE($3, disabled) WHERE id = $1 RETURNING id',
+        `UPDATE users SET role = COALESCE($2, role), disabled = COALESCE($3, disabled),
+                auto_approve = auto_approve AND COALESCE($2, role) = 'admin' WHERE id = $1 RETURNING id`,
         [req.params.id, role ?? null, disabled ?? null])
       if (!rows.length) throw new UnknownUser()
       await client.query('DELETE FROM sessions WHERE user_id = $1', [req.params.id])

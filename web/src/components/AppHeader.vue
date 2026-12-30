@@ -27,6 +27,7 @@ const signOut = () => run(async () => {
         <UButton to="/" size="sm" color="neutral" variant="ghost">{{ t('nav.assistant') }}</UButton>
         <UButton to="/documents" size="sm" color="neutral" variant="ghost">{{ t('nav.documents') }}</UButton>
         <template v-if="user.role === 'admin'">
+          <UButton to="/categories" size="sm" color="neutral" variant="ghost">{{ t('nav.categories') }}</UButton>
           <UButton to="/quality" size="sm" color="neutral" variant="ghost">{{ t('nav.quality') }}</UButton>
           <UButton to="/users" size="sm" color="neutral" variant="ghost">{{ t('nav.users') }}</UButton>
         </template>
@@ -35,7 +36,11 @@ const signOut = () => run(async () => {
       </template>
       <UButton v-else to="/login" size="sm" color="neutral" variant="ghost">{{ t('nav.signIn') }}</UButton>
     </nav>
-    <LanguageSwitcher />
+    <div class="flex items-center gap-1">
+      <!-- le choix est retenu par Nuxt UI ; « Système » suit le réglage de l'appareil -->
+      <UColorModeSelect :aria-label="t('theme.label')" size="sm" color="neutral" variant="ghost" class="w-32 pointer-coarse:min-h-11" />
+      <LanguageSwitcher />
+    </div>
     <!-- déconnexion manquée : la session est toujours ouverte, il faut le savoir -->
     <ErrorAlert v-if="errorCode" :code="errorCode" />
   </header>

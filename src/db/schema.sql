@@ -5,7 +5,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE IF NOT EXISTS documents (
   id               TEXT PRIMARY KEY,                 -- ex. 'example/library-rules'
   title            TEXT NOT NULL,
-  collection       TEXT NOT NULL,                    -- thème, au choix du visiteur ; majuscules sans importance
+  collection       TEXT NOT NULL,                    -- nom d'une catégorie (table collections)
   document_type    TEXT NOT NULL,                    -- libre : guide, faq, rules…
   tags             TEXT[] NOT NULL DEFAULT '{}',
   source_type      TEXT NOT NULL,                    -- pdf, html, docx, xlsx, md
@@ -63,8 +63,9 @@ CREATE TABLE IF NOT EXISTS exchanges (
   rating_comment   TEXT,
   created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-ALTER TABLE exchanges ADD COLUMN IF NOT EXISTS collection TEXT;   -- thème choisi ; NULL = tous
+ALTER TABLE exchanges ADD COLUMN IF NOT EXISTS collection TEXT;   -- catégorie choisie ; NULL = toutes
 CREATE INDEX IF NOT EXISTS exchanges_session_idx ON exchanges (session_id, created_at);
+CREATE INDEX IF NOT EXISTS exchanges_created_idx ON exchanges (created_at);
 
 -- Comptes : créés par un administrateur, jamais en libre inscription
 CREATE TABLE IF NOT EXISTS users (
@@ -79,6 +80,8 @@ CREATE TABLE IF NOT EXISTS users (
   last_login_at    TIMESTAMPTZ,
   created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS auto_approve BOOLEAN NOT NULL DEFAULT false;   -- publie ses propres dépôts sans alerte
 
 -- Comptes Google et Microsoft reliés : reconnus par leur identifiant stable, jamais par leur e-mail
 CREATE TABLE IF NOT EXISTS identities (
@@ -161,7 +164,34 @@ CREATE TABLE IF NOT EXISTS reference_questions (
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-ALTER TABLE reference_questions ADD COLUMN IF NOT EXISTS collection TEXT;   -- thème choisi ; NULL = tous
+ALTER TABLE reference_questions ADD COLUMN IF NOT EXISTS collection TEXT;   -- catégorie choisie ; NULL = toutes
+
+-- Catégories de documents, gérées par les administrateurs. « general » existe toujours.
+CREATE TABLE IF NOT EXISTS collections (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name             TEXT NOT NULL,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS collections_name_idx ON collections (lower(name));
+INSERT INTO collections (name) VALUES ('general') ON CONFLICT DO NOTHING;
+
+-- Reprise des noms saisis librement avant l'existence de cette table, sans effet ensuite
+CREATE TEMP TABLE used_collections AS
+  SELECT trim(name) AS old, CASE WHEN lower(trim(name)) IN ('', 'uncategorized', 'general', 'général') THEN 'general' ELSE trim(name) END AS name
+  FROM (SELECT collection AS name FROM documents
+        UNION ALL SELECT meta->>'collection' FROM revisions
+        UNION ALL SELECT collection FROM reference_questions WHERE collection IS NOT NULL) used
+  WHERE name IS NOT NULL;
+INSERT INTO collections (name) SELECT mode() WITHIN GROUP (ORDER BY name) FROM used_collections GROUP BY lower(name) ON CONFLICT DO NOTHING;
+CREATE TEMP TABLE renamed_collections AS
+  SELECT DISTINCT u.old, c.name FROM used_collections u JOIN collections c ON lower(c.name) = lower(u.name);
+UPDATE documents d SET collection = r.name, meta = CASE WHEN d.meta ? 'collection' THEN jsonb_set(d.meta, '{collection}', to_jsonb(r.name)) ELSE d.meta END
+  FROM renamed_collections r WHERE trim(d.collection) = r.old AND d.collection <> r.name;
+UPDATE revisions v SET meta = jsonb_set(v.meta, '{collection}', to_jsonb(r.name))
+  FROM renamed_collections r WHERE trim(v.meta->>'collection') = r.old AND v.meta->>'collection' <> r.name;
+UPDATE reference_questions q SET collection = r.name FROM renamed_collections r WHERE trim(q.collection) = r.old AND q.collection <> r.name;
+UPDATE exchanges e SET collection = r.name FROM renamed_collections r WHERE trim(e.collection) = r.old AND e.collection <> r.name;
+DROP TABLE used_collections, renamed_collections;
 
 CREATE TABLE IF NOT EXISTS quality_runs (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),

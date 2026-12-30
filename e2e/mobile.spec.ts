@@ -8,8 +8,8 @@ test('sur téléphone, rien ne déborde et tout se touche du doigt', async ({ pa
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(overflow, step).toBe(0)
-    // cases et boutons radio : c'est aussi leur texte que l'on touche
-    const targets = page.locator('main, header').locator('button:not([role=radio], [role=checkbox]), nav a, input:not([type=file])')
+    // cases, boutons radio et interrupteurs : c'est aussi leur texte que l'on touche
+    const targets = page.locator('main, header').locator('button:not([role=radio], [role=checkbox], [role=switch]), nav a, input:not([type=file])')
     for (const target of await targets.filter({ visible: true }).all()) {
       const box = (await target.boundingBox())!
       const name = await target.evaluate((el) => `${el.tagName} ${el.textContent || el.getAttribute('aria-label')} ${el.id}`)
@@ -18,11 +18,11 @@ test('sur téléphone, rien ne déborde et tout se touche du doigt', async ({ pa
     }
   }
 
-  // deux thèmes : le menu est affiché, quels que soient les documents des autres tests
-  await page.route('**/api/collections', (route) => route.fulfill({ json: ['Java', 'TypeScript'] }))
+  // deux catégories : le menu est affiché, quels que soient les documents des autres tests
+  await page.route('**/api/collections', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: ['Java', 'TypeScript'] }) : route.fallback()))
   await page.goto('/')
-  await page.getByLabel(en.topics.label, { exact: true }).click()
-  await page.getByRole('option', { name: en.topics.all }).click()
+  await page.getByLabel(en.categories.label, { exact: true }).click()
+  await page.getByRole('option', { name: en.categories.all }).click()
   await page.getByRole('button', { name: config.locales.en.suggestions[0] }).tap()
   await expect(page.getByRole('button', { name: en.feedback.yes, exact: true })).toBeVisible()
   await check('assistant')
@@ -39,7 +39,17 @@ test('sur téléphone, rien ne déborde et tout se touche du doigt', async ({ pa
   await expect(page.getByText(en.quality.problems.gone)).toBeVisible()
   await page.getByRole('button', { name: en.quality.addQuestion }).tap()
   await check('contrôle qualité')
-  await page.goto('/documents')
+  for (const path of ['/categories', '/documents/search', '/documents/guide', '/account']) {
+    await page.goto(path)
+    await check(path)
+  }
+  await page.goto('/categories')
+  await expect(page.getByRole('main').getByRole('listitem').first()).toBeVisible()
+  await check('catégories')
+  await page.goto('/documents/search')
+  await expect(page.getByRole('list', { name: en.search.results })).toBeVisible()
+  await check('recherche')
+  await page.goto('/documents?tab=published')
   await expect(page.getByRole('list', { name: en.documents.published }).getByRole('listitem').first()).toBeVisible()
   await check('documents')
   await page.locator('input[type=file]').setInputFiles(htmlFile('un-nom-de-fichier-particulierement-long-pour-un-telephone.html', '<h1>Titre</h1><p>Texte</p>'))
@@ -47,4 +57,6 @@ test('sur téléphone, rien ne déborde et tout se touche du doigt', async ({ pa
   await page.getByRole('button', { name: en.review.submit }).tap()
   await expect(page.getByRole('button', { name: en.review.approve })).toBeVisible()
   await check('validation')
+  await page.getByRole('button', { name: en.review.reject }).tap()
+  await check('refus')
 })

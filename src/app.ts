@@ -12,8 +12,10 @@ import database from './plugins/database.ts'
 import errors from './plugins/errors.ts'
 import processor from './plugins/processor.ts'
 import quality from './plugins/quality.ts'
+import retention from './plugins/retention.ts'
 import security from './plugins/security.ts'
 import authRoutes from './routes/auth.ts'
+import collectionRoutes from './routes/collections.ts'
 import documentRoutes from './routes/documents.ts'
 import infoRoutes from './routes/info.ts'
 import qualityRoutes from './routes/quality.ts'
@@ -65,6 +67,7 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(processor, { processor: options.processor })
   await app.register(auth)
   await app.register(quality)
+  await app.register(retention)
 
   await app.register(infoRoutes, { prefix: '/api' })
   await app.register(questionRoutes, { prefix: '/api' })
@@ -72,6 +75,7 @@ export async function createApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(userRoutes, { prefix: '/api/users' })
   await app.register(revisionRoutes, { prefix: '/api/revisions' })
   await app.register(documentRoutes, { prefix: '/api/documents' })
+  await app.register(collectionRoutes, { prefix: '/api/collections' })
   await app.register(qualityRoutes, { prefix: '/api/quality' })
   return app
 }

@@ -2,18 +2,35 @@
   "language": {
     "label": "Language"
   },
+  "theme": {
+    "label": "Theme"
+  },
   "assistant": {
+    "retention": "Your question is sent to an AI service. It is kept with its answer for {n} day, then deleted. | Your question is sent to an AI service. It is kept with its answer for {n} days, then deleted.",
+    "retentionUnlimited": "Your question is sent to an AI service and kept with its answer.",
     "defaultName": "Assistant",
     "question": "Your question",
     "send": "Send",
     "sources": "Sources"
   },
-  "topics": {
-    "label": "Topic",
-    "all": "All topics",
-    "unsorted": "Unsorted",
-    "searched": "Searched in topic: {topic}",
-    "hint": "Visitors can limit their questions to a topic. Pick one, or type a new one."
+  "categories": {
+    "label": "Category",
+    "all": "All categories",
+    "general": "General",
+    "searched": "Searched in category: {category}",
+    "title": "Categories",
+    "description": "Categories sort your documents. Visitors can limit their questions to one of them, as soon as two are in use.",
+    "new": "New category",
+    "add": "Add",
+    "count": "{n} document | {n} documents",
+    "default": "Always present",
+    "rename": "Rename",
+    "newName": "New name of \"{name}\"",
+    "save": "Save",
+    "deleteTitle": "Delete the category \"{name}\"",
+    "deleteHint": "No document is deleted: all of them, drafts included, move to the category you choose.",
+    "moveTo": "Move its documents to",
+    "confirmDelete": "Delete the category"
   },
   "feedback": {
     "question": "Did this answer help you?",
@@ -67,12 +84,15 @@
     "UNKNOWN_CHECK": "This check has already ended or no longer exists: reload the page.",
     "NO_REFERENCE_QUESTIONS": "Add a reference question first.",
     "TOO_MANY_REFERENCE_QUESTIONS": "You have reached the limit of 200 reference questions.",
-    "CHECK_RUNNING": "A check is already running. Wait for it to end, or stop it."
+    "CHECK_RUNNING": "A check is already running. Wait for it to end, or stop it.",
+    "COLLECTION_TAKEN": "This name is already used by another category.",
+    "UNKNOWN_COLLECTION": "This category no longer exists: reload the page and choose another one."
   },
   "nav": {
     "label": "Main navigation",
     "assistant": "Assistant",
     "documents": "Documents",
+    "categories": "Categories",
     "quality": "Quality",
     "users": "Accounts",
     "account": "My account",
@@ -115,7 +135,10 @@
     "title": "My account",
     "changePassword": "Change your password",
     "changeHint": "Your other devices will be signed out.",
-    "saved": "Password changed."
+    "saved": "Password changed.",
+    "approval": "Approval of my documents",
+    "autoApprove": "Publish my documents automatically",
+    "autoApproveHint": "When you submit your own document and no issue is found, it is published right away. Documents submitted by others always wait for approval."
   },
   "users": {
     "title": "Accounts",
@@ -143,14 +166,18 @@
   "upload": {
     "file": "Drop a file",
     "formats": "Word, Excel, PDF or HTML, 20 MB maximum",
-    "send": "Upload"
+    "send": "Upload",
+    "tips": {
+      "subject": "One subject per document, with clear headings.",
+      "scan": "A scanned PDF contains no text: use the original file instead."
+    }
   },
   "documents": {
     "title": "Documents",
     "description": "Upload a file or import a web page, check its conversion, then submit it. An administrator approves it before the assistant uses it.",
     "toReview": "To review",
     "mine": "My submissions",
-    "others": "Other submissions",
+    "history": "Drafts and history",
     "published": "Published documents",
     "none": "Nothing yet.",
     "edit": "Edit",
@@ -158,19 +185,20 @@
     "archive": "Archive",
     "restore": "Restore",
     "replacing": "The next file or page will be a new version of \"{title}\"",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "searchTitle": "Search by title",
+    "noMatch": "No document matches."
   },
   "status": {
     "draft": "Draft",
     "submitted": "Awaiting approval",
     "rejected": "Rejected",
     "approved": "Published",
-    "superseded": "Replaced",
+    "superseded": "Earlier version",
     "archived": "Archived"
   },
   "fields": {
     "title": "Title",
-    "collection": "Topic",
     "document_type": "Document type",
     "doc_version": "Version",
     "effective_date": "Valid from",
@@ -179,13 +207,14 @@
     "synonyms": "Synonyms",
     "related_references": "Related sections",
     "public_url": "Public address",
-    "listHint": "Separated by commas"
+    "listHint": "Separated by commas",
+    "typeHint": "Optional. Only used by programs that call the API."
   },
   "review": {
     "back": "Back to documents",
     "source": "Text of the original file",
     "download": "Download {name}",
-    "converted": "Converted document (Markdown)",
+    "converted": "Converted document",
     "alerts": "{n} point to check | {n} points to check",
     "noAlert": "No issue found",
     "noAlertHint": "A review is still worthwhile.",
@@ -201,14 +230,24 @@
     "reject": "Reject",
     "rejectedBy": "Rejected by {name}",
     "history": "History",
-    "selfApproved": "own upload"
+    "selfApproved": "own upload",
+    "downloadShort": "Download",
+    "more": "More information",
+    "view": "Display",
+    "views": {
+      "rendered": "Formatted",
+      "raw": "Raw"
+    },
+    "submitAndPublish": "Submit and publish",
+    "confirmReject": "Confirm rejection"
   },
   "events": {
     "revision_created": "Uploaded",
     "revision_updated": "Edited",
     "revision_submitted": "Submitted",
     "revision_rejected": "Rejected",
-    "revision_approved": "Approved and published"
+    "revision_approved": "Approved and published",
+    "automatic_approval": "Automatic approval and publication"
   },
   "quality": {
     "title": "Quality check",
@@ -290,7 +329,7 @@
       "error": "This question could not be checked"
     },
     "hints": {
-      "gone": "The document was archived, has expired, has moved to another topic, or its section has a new number or title. If this is intended, edit the reference question.",
+      "gone": "The document was archived, has expired, has moved to another category, or its section has a new number or title. If this is intended, edit the reference question.",
       "notFound": "Add the words used in the question to the document's synonyms, or give the section a clearer heading.",
       "rankedTooLow": "Look at the passages given: if they repeat the same rule, archive the duplicate. Otherwise, add synonyms to the right document.",
       "belowThreshold": "Add synonyms to the document, or ask for a lower relevance threshold in the configuration.",
@@ -323,8 +362,20 @@
     "save": "Save",
     "confirmDelete": "Delete this reference question? Past reports are kept.",
     "visitors": "Recent questions from your visitors",
-    "visitorsHint": "Badly rated answers come first. Reuse them here, without any personal information.",
-    "badlyRated": "Badly rated",
+    "visitorsHint": "Most recent first, without your reference questions. Reuse them here, without any personal information.",
+    "rating": "Rating",
+    "ratings": {
+      "all": "All",
+      "good": "Rated good",
+      "bad": "Rated bad"
+    },
+    "from": "From",
+    "to": "To",
+    "goodRatings": "{n} positive rating | {n} positive ratings",
+    "badRatings": "{n} negative rating | {n} negative ratings",
+    "notRated": "Not rated",
+    "showMore": "Show more",
+    "noVisitorQuestion": "No question to show.",
     "follow": "Reuse",
     "history": "Previous checks",
     "score": "{passed} out of {total}",
@@ -340,7 +391,88 @@
     "published": "Document published",
     "publishedHint": "If it is an important one, check that the assistant still finds the right passages.",
     "goCheck": "Open the quality check",
-    "topic": "Topic:",
-    "topicHint": "As if a visitor had chosen this topic."
+    "category": "Category:",
+    "categoryHint": "As if a visitor had chosen this category."
+  },
+  "deletion": {
+    "title": "Delete \"{title}\"",
+    "irreversible": "This cannot be undone.",
+    "versions": "The document is deleted, with its version and the original file. | The document is deleted, with its {n} versions and the original files.",
+    "document": "The document is deleted.",
+    "answers": "The assistant stops using it immediately.",
+    "archiveInstead": "To withdraw it only for a time, archive it: you can restore it later.",
+    "confirm": "Delete permanently"
+  },
+  "search": {
+    "title": "Find a document",
+    "description": "Drafts, documents awaiting approval, published or archived documents, and earlier versions.",
+    "query": "Title or file name",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "count": "{n} result | {n} results",
+    "results": "Results",
+    "open": "Open",
+    "pages": "Pages of results",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {total}"
+  },
+  "guide": {
+    "title": "Best practices guide",
+    "description": "The quality of the answers depends mostly on your documents. Here is what matters, with an example each time.",
+    "avoid": "Avoid",
+    "prefer": "Prefer",
+    "sections": {
+      "subject": {
+        "title": "One subject per document",
+        "text": "The assistant looks for the passage that answers the question. In a document that mixes everything, passages look alike and the right one gets lost. And when a single rule changes, you only replace a small document.",
+        "avoid": "\"General rules 2026\": opening hours, prices, loans and hiring in one 80-page file.",
+        "prefer": "\"Opening hours\"\n\"Prices and memberships\"\n\"Loan rules\""
+      },
+      "size": {
+        "title": "A reasonable size",
+        "text": "Up to about twenty pages, a document is easy to review and update. Beyond fifty or so, split it, for example by chapter: reviewing takes long, and mistakes slip through. The assistant itself only reads the relevant passages, so there is no need to split too much: if you can give the document a precise title, its size is probably right.",
+        "avoid": "A 200-page manual in a single file.\nOr, conversely, one file per paragraph.",
+        "prefer": "One document per chapter:\n\"Membership\", 8 pages\n\"Loan rules\", 12 pages"
+      },
+      "headings": {
+        "title": "Clear headings",
+        "text": "The document is split at each heading, and the heading goes with the passage. In Word, use the \"Heading 1\" to \"Heading 4\" styles: plain bold text is not a heading. In the converted text, they appear with ##, ### or ####.",
+        "avoid": "3. Miscellaneous provisions\nSee above.",
+        "prefer": "Extending a loan\nA loan can be extended once, for 14 days."
+      },
+      "tables": {
+        "title": "Simple tables",
+        "text": "The first row must name the columns: it is repeated when a large table is split. Avoid merged cells. In Excel, each sheet becomes a section with its own name.",
+        "avoid": "A sheet named \"Sheet1\" that starts with a logo and two empty rows, with merged cells.",
+        "prefer": "A sheet named \"Prices\", whose first row is:\nAudience, Duration, Price"
+      },
+      "scans": {
+        "title": "No scanned documents",
+        "text": "A scanned PDF is a photo: it contains no text, and it will be refused. Even a readable PDF loses its headings and tables when converted. The original file almost always gives a better result.",
+        "avoid": "The rules printed, signed, then scanned.",
+        "prefer": "The original Word file, or the web page. Failing that, text recognition software (OCR), followed by a careful review."
+      },
+      "dates": {
+        "title": "Validity dates",
+        "text": "Under \"More information\", state from when and until when the document is valid. The assistant does not use it outside these dates: you can prepare a change in advance.",
+        "avoid": "A 2026 price list that someone remembers to archive in March 2027.",
+        "prefer": "2026 prices: valid until 31 December 2026.\n2027 prices: valid from 1 January 2027."
+      },
+      "synonyms": {
+        "title": "Your visitors' words",
+        "text": "Your visitors do not always use the words of the document. Add theirs in the \"Synonyms\" field: they help find the passage, and do not appear in the answer.",
+        "avoid": "A document that only mentions \"prorogation\", with no synonym.",
+        "prefer": "Synonyms: extend, renew, keep longer"
+      },
+      "personal": {
+        "title": "No personal data",
+        "text": "The assistant is open to visitors: anything published can be quoted in an answer. The text is also sent to the AI service chosen by your organisation.",
+        "avoid": "\"Contact Camille Martin on 06 00 00 00 00.\"",
+        "prefer": "\"Contact the front desk during opening hours.\""
+      }
+    },
+    "after": "After uploading",
+    "afterText": "Compare the original text with the converted document, especially amounts, deadlines and tables. Points to check are listed at the top of the page; they do not cover everything."
   }
 }

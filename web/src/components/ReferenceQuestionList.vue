@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { useTopicLabel } from '../composables/useTopicLabel.ts'
+import { useCategoryLabel } from '../composables/useCategoryLabel.ts'
 import { LOCALES } from '../i18n.ts'
 import type { ReferenceQuestion } from '../services/quality.ts'
 
@@ -11,9 +11,9 @@ const { questions, pending, passageLabel } = defineProps<{
 }>()
 const emit = defineEmits<{ edit: [question: ReferenceQuestion]; remove: [question: ReferenceQuestion] }>()
 const { t } = useI18n()
-const topicLabel = useTopicLabel()
+const categoryLabel = useCategoryLabel()
 const describe = (q: ReferenceQuestion) => [
-  LOCALES[q.locale], ...(q.collection === null ? [] : [topicLabel(q.collection)]),
+  LOCALES[q.locale], ...(q.collection === null ? [] : [categoryLabel(q.collection)]),
   q.expectedPassages.map(passageLabel).join(' ; ') || t('quality.offTopic'),
 ].join(' · ')
 </script>

@@ -13,6 +13,11 @@ const Env = Type.Object({
   PUBLIC_URL: Type.String({ default: 'http://localhost:5173' }),
   // au-delà, la conversion ou le découpage d'un document est arrêté
   CONVERSION_TIMEOUT_SECONDS: Type.Integer({ minimum: 1, maximum: 600, default: 30 }),
+  // questions des visiteurs et réponses supprimées au-delà ; 0 : jamais
+  QUESTION_RETENTION_DAYS: Type.Integer({ minimum: 0, maximum: 3650, default: 90 }),
+  // passage de cette suppression : tous les N jours, à cette heure UTC
+  QUESTION_CLEANUP_EVERY_DAYS: Type.Integer({ minimum: 1, maximum: 31, default: 1 }),
+  QUESTION_CLEANUP_TIME_UTC: Type.String({ pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', default: '01:00' }),
   // connexions externes : désactivées par défaut, seul l'e-mail et le mot de passe sont proposés
   GOOGLE_LOGIN: Type.Boolean({ default: false }),
   GOOGLE_CLIENT_ID: Type.String({ default: '' }),

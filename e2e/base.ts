@@ -17,5 +17,8 @@ export async function signIn(page: Page, email: string) {
   if (!res.ok()) throw new Error(`Connexion refusée : ${res.status()}`)
 }
 
+/** Onglet de la page Documents ; son nom est suivi du nombre de documents. */
+export const openTab = (page: Page, name: string) => page.getByRole('tab', { name }).click()
+
 export const htmlFile = (name: string, body: string) =>
   ({ name, mimeType: 'text/html', buffer: Buffer.from(`<main>${body}</main>`) })

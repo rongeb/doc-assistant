@@ -1,20 +1,20 @@
 import createError from '@fastify/error'
 import multipart from '@fastify/multipart'
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox'
+import type { FastifyRequest } from 'fastify'
 import { Type } from 'typebox'
 import type { User } from '../auth/users.ts'
 import {
   approveRevision, createRevision, deleteRevision, findRevision, freeDocumentId, listRevisions, rejectRevision,
-  submitRevision, updateRevision, type Revision,
+  submitRevision, updateRevision, type NewRevision, type Revision,
 } from '../db/revisions.ts'
 import { FORMATS, isSupported, type Draft } from '../ingestion/convert.ts'
 import { MetadataSchema } from '../ingestion/document.ts'
 import { ServerBusy, TooComplex } from '../ingestion/errors.ts'
-import { ErrorBody, IdParams } from './schemas.ts'
+import { DocumentId, ErrorBody, IdParams, UnknownCollection, UnknownDocument } from './schemas.ts'
 
 const NoFile = createError('NO_FILE', 'No file received', 400)
 const UnsupportedFormat = createError('UNSUPPORTED_FORMAT', `Accepted formats: ${FORMATS.join(', ')}`, 415)
-const UnknownDocument = createError('UNKNOWN_DOCUMENT', 'Unknown document', 404)
 const Stale = createError('STALE_REVISION', 'Changed since you opened it', 409)
 const AlertsNotAccepted = createError('ALERTS_NOT_ACCEPTED', 'Alerts must be accepted explicitly', 409)
 const IndexingFailed = createError('INDEXING_FAILED', 'Indexing failed, nothing was published', 502)
@@ -29,7 +29,7 @@ const Detail = Type.Object({
   lockVersion: Type.Integer(), meta: Type.Any(), markdown: Type.String(),
   alerts: Type.Array(Type.Object({ code: Type.String(), params: Type.Any(), message: Type.String() })),
   sourceName: Nullable, sourceText: Nullable, reviewerName: Nullable, rejectionReason: Nullable,
-  events: Type.Array(Type.Object({ at: Type.String(), action: Type.String(), userName: Nullable, own: Type.Boolean() })),
+  events: Type.Array(Type.Object({ at: Type.String(), action: Type.String(), userName: Nullable, own: Type.Boolean(), automatic: Type.Boolean() })),
 })
 const Created = Type.Object({ id: Type.String() })
 const Done = { 204: Type.Null(), '4xx': ErrorBody, '5xx': ErrorBody }
@@ -39,7 +39,11 @@ const EditableMeta = Type.Object(Object.fromEntries(
   (['title', 'collection', 'document_type', 'tags', 'synonyms', 'related_references', 'doc_version', 'effective_date', 'expiry_date', 'public_url'] as const)
     .map((k) => [k, MetadataSchema.properties[k]])), { additionalProperties: false })
 const Lock = { lockVersion: Type.Integer({ minimum: 1 }) }
-const DocumentId = Type.String({ pattern: '^[a-z0-9_/-]+$', maxLength: 300 })
+const Destination = {
+  /** Le dépôt devient une nouvelle version de ce document, et garde sa catégorie. */
+  documentId: Type.Optional(DocumentId),
+  collection: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+}
 
 /** Du dépôt à la validation. Un contributeur ne voit que ses propres versions. */
 const revisionRoutes: FastifyPluginAsyncTypebox = async (app) => {
@@ -65,13 +69,13 @@ const revisionRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const { rows } = await db.query(
       `SELECT e.at, e.action, e.detail, u.name FROM events e LEFT JOIN users u ON u.id = e.user_id WHERE e.target = $1 ORDER BY e.id`,
       [revision.id])
-    return { ...revision, events: rows.map((e) => ({ at: e.at.toISOString(), action: e.action, userName: e.name, own: e.detail.own === true })) }
+    return { ...revision, events: rows.map((e) => ({ at: e.at.toISOString(), action: e.action, userName: e.name, own: e.detail.own === true, automatic: e.detail.automatic === true })) }
   })
 
   /** Dépôt d'un fichier ; avec `documentId`, comme nouvelle version de ce document. */
   app.post('/', {
     schema: {
-      querystring: Type.Object({ documentId: Type.Optional(DocumentId) }),
+      querystring: Type.Object(Destination),
       response: { 201: Created, '4xx': ErrorBody, '5xx': ErrorBody },
     },
   }, async (req, reply) => {
@@ -82,21 +86,21 @@ const revisionRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const previous = await loadPrevious(req.query.documentId)
 
     const converted = await processor.convertFile(content, file.filename)
-    return reply.code(201).send({ id: await saveDraft(req.user!, converted, previous, file.filename, content) })
+    return reply.code(201).send({ id: await saveDraft(req.user!, converted, previous, req.query.collection, file.filename, content) })
   })
 
   /** Même circuit pour une page web : le serveur la télécharge, sans jamais joindre une adresse interne. */
   app.post('/from-url', {
     config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
     schema: {
-      body: Type.Object({ url: Type.String({ minLength: 1, maxLength: 2000 }), documentId: Type.Optional(DocumentId) }),
+      body: Type.Object({ url: Type.String({ minLength: 1, maxLength: 2000 }), ...Destination }),
       response: { 201: Created, '4xx': ErrorBody, '5xx': ErrorBody },
     },
   }, async (req, reply) => {
     const previous = await loadPrevious(req.body.documentId)
     const page = await app.fetchPage(req.body.url)
     const draft = await processor.convertPage(page.html, page.url)
-    return reply.code(201).send({ id: await saveDraft(req.user!, draft, previous, `${draft.meta.id}.html`, page.content) })
+    return reply.code(201).send({ id: await saveDraft(req.user!, draft, previous, req.body.collection, `${draft.meta.id}.html`, page.content) })
   })
 
   async function loadPrevious(documentId: string | undefined) {
@@ -109,13 +113,19 @@ const revisionRoutes: FastifyPluginAsyncTypebox = async (app) => {
   /** Une nouvelle version garde le classement de la précédente. */
   async function saveDraft(
     user: User, { meta: fresh, markdown, sourceText, alerts }: Draft, previous: Awaited<ReturnType<typeof loadPrevious>>,
-    sourceName: string, sourceFile: Buffer,
+    collection: string | undefined, sourceName: string, sourceFile: Buffer,
   ): Promise<string> {
     const { source_type, source_ref, public_url } = fresh
     const meta = previous
       ? { ...previous, source_type, source_ref, ...(public_url && { public_url }) }
-      : { ...fresh, id: await freeDocumentId(db, fresh.id) }
-    return createRevision(db, user.id, { meta, markdown, sourceText, alerts, sourceName, sourceFile })
+      : { ...fresh, id: await freeDocumentId(db, fresh.id), ...(collection && { collection }) }
+    return create(user, { meta, markdown, sourceText, alerts, sourceName, sourceFile })
+  }
+
+  async function create(user: User, revision: NewRevision): Promise<string> {
+    const id = await createRevision(db, user.id, revision)
+    if (!id) throw new UnknownCollection()
+    return id
   }
 
   /** Nouvelle version à partir du texte en service. */
@@ -126,7 +136,7 @@ const revisionRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const meta = await publishedMeta(documentId)
     if (!meta) throw new UnknownDocument()
     const { rows: [doc] } = await db.query('SELECT content_md FROM documents WHERE id = $1', [documentId])
-    return reply.code(201).send({ id: await createRevision(db, req.user!.id, { meta, markdown: doc.content_md }) })
+    return reply.code(201).send({ id: await create(req.user!, { meta, markdown: doc.content_md }) })
   })
 
   async function publishedMeta(documentId: string) {
@@ -147,13 +157,22 @@ const revisionRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const revision = await load(req.user!, req.params.id)
     const { id, source_type, source_ref, status, accepted_alerts } = revision.meta
     const meta = { ...req.body.meta, id, source_type, source_ref, status, accepted_alerts } as Revision['meta']
-    if (!await updateRevision(db, req.user!.id, revision, req.body.lockVersion, meta, req.body.markdown.trim())) throw new Stale()
+    const outcome = await updateRevision(db, req.user!.id, revision, req.body.lockVersion, meta, req.body.markdown.trim())
+    if (outcome === 'unknownCollection') throw new UnknownCollection()
+    if (outcome === 'stale') throw new Stale()
     return reply.code(204).send(null)
   })
 
+  /** Publie aussitôt si un administrateur l'a choisi, pour ses propres dépôts et sans aucune alerte. */
   app.post('/:id/submit', { schema: { params: IdParams, body: Type.Object(Lock), response: Done } }, async (req, reply) => {
-    const revision = await load(req.user!, req.params.id)
-    if (!await submitRevision(db, req.user!.id, revision.id, req.body.lockVersion)) throw new Stale()
+    const user = req.user!
+    const revision = await load(user, req.params.id)
+    if (!await submitRevision(db, user.id, revision.id, req.body.lockVersion)) throw new Stale()
+    if (user.role === 'admin' && user.autoApprove && revision.authorId === user.id) {
+      const submitted = await load(user, revision.id)
+      // Verrou relu : ce qui est publié est exactement ce dont les alertes viennent d'être vérifiées
+      if (submitted.status === 'submitted' && !submitted.alerts.length) await publish(req, submitted, { automatic: true })
+    }
     return reply.code(204).send(null)
   })
 
@@ -172,6 +191,18 @@ const revisionRoutes: FastifyPluginAsyncTypebox = async (app) => {
     return reply.code(204).send(null)
   })
 
+  async function publish(req: FastifyRequest, revision: Revision, options?: { automatic: boolean }): Promise<void> {
+    let approved: boolean
+    try {
+      approved = await approveRevision(db, { embeddings, chunk: processor.chunk }, req.user!, revision, revision.lockVersion, options)
+    } catch (err) {
+      if (err instanceof TooComplex || err instanceof ServerBusy) throw err
+      req.log.error({ err, revision: revision.id }, 'Indexing failed')
+      throw new IndexingFailed()
+    }
+    if (!approved) throw new Stale()
+  }
+
   /** Répond une fois le document réellement indexé. */
   app.post('/:id/approve', {
     onRequest: admin,
@@ -181,15 +212,7 @@ const revisionRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const { lockVersion, acceptAlerts } = req.body
     if (revision.status !== 'submitted' || revision.lockVersion !== lockVersion) throw new Stale()
     if (revision.alerts.length && !acceptAlerts) throw new AlertsNotAccepted()
-    let approved: boolean
-    try {
-      approved = await approveRevision(db, { embeddings, chunk: processor.chunk }, req.user!, revision, lockVersion)
-    } catch (err) {
-      if (err instanceof TooComplex || err instanceof ServerBusy) throw err
-      req.log.error({ err, revision: revision.id }, 'Indexing failed')
-      throw new IndexingFailed()
-    }
-    if (!approved) throw new Stale()
+    await publish(req, revision)
     return reply.code(204).send(null)
   })
 

@@ -6,6 +6,8 @@ export interface AssistantInfo {
   description: string
   suggestions: string[]
   contact?: { label: string; url: string }
+  /** Jours de conservation des questions ; 0 : sans limite. */
+  retentionDays: number
 }
 export interface Source { id: string; title: string; document: string; url: string | null }
 export type Rating = 1 | -1

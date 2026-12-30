@@ -8,8 +8,8 @@ import { readEvents } from '../services/sse.ts'
 export function useQuestion(locale: Readonly<Ref<Locale>>) {
   const sessionId = crypto.randomUUID()
   const answer = shallowRef('')
-  /** Thème de la dernière question : le choix a pu changer depuis. */
-  const topic = shallowRef<string | null>(null)
+  /** Catégorie de la dernière question : le choix a pu changer depuis. */
+  const category = shallowRef<string | null>(null)
   const sources = shallowRef<Source[]>([])
   const exchangeId = shallowRef<string | null>(null)
   const errorCode = shallowRef<ErrorCode | null>(null)
@@ -20,7 +20,7 @@ export function useQuestion(locale: Readonly<Ref<Locale>>) {
     if (pending.value) return
     pending.value = true
     answer.value = ''
-    topic.value = collection
+    category.value = collection
     sources.value = []
     exchangeId.value = null
     errorCode.value = null
@@ -54,7 +54,7 @@ export function useQuestion(locale: Readonly<Ref<Locale>>) {
   onScopeDispose(() => request?.abort())
 
   return {
-    answer: readonly(answer), topic: readonly(topic), sources: readonly(sources), exchangeId: readonly(exchangeId),
+    answer: readonly(answer), category: readonly(category), sources: readonly(sources), exchangeId: readonly(exchangeId),
     errorCode: readonly(errorCode), pending: readonly(pending), ask,
   }
 }

@@ -1,5 +1,5 @@
 import ui from '@nuxt/ui/vue-plugin'
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { vi } from 'vitest'
 import { defineComponent, h, type Component } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -36,6 +36,31 @@ export function render(component: Component, props: Record<string, unknown> = {}
 const queryButton = (wrapper: VueWrapper, name: string) =>
   wrapper.findAll('button, a').find((b) => (b.attributes('aria-label') ?? b.text()) === name)
 
+type View = ReturnType<typeof render>
+
+/** Ouvre un menu au clavier et renvoie ses choix, affichés hors du composant. */
+export async function openMenu(view: View, label: string) {
+  await view.field(label).trigger('keydown', { key: 'ArrowDown' })
+  await flushPromises()
+  return [...document.querySelectorAll<HTMLElement>('[role=option]')]
+}
+export async function choose(view: View, label: string, name: string) {
+  const option = (await openMenu(view, label)).find((o) => o.textContent!.trim() === name)
+  if (!option) throw new Error(`No option « ${name} »`)
+  option.focus()
+  option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await flushPromises()
+}
+
+/** Fenêtre de confirmation, affichée hors du composant. */
+export const dialog = () => document.querySelector<HTMLElement>('[role=dialog]')
+export async function clickInDialog(name: string) {
+  const found = [...dialog()!.querySelectorAll('button')].find((b) => b.textContent!.trim() === name)
+  if (!found) throw new Error(`No button « ${name} » in the dialog`)
+  found.click()
+  await flushPromises()
+}
+
 /** Exécute un composable dans un composant, pour que ses crochets de cycle de vie s'appliquent. */
 export function withSetup<T>(composable: () => T): { result: T; unmount: () => void } {
   let result!: T
@@ -58,6 +83,7 @@ export function deferred<T = void>() {
 
 export const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 export const failure = (error: string, status = 409) => json({ error }, status)
+export const category = (name: string, documentCount = 0) => ({ id: name.toLowerCase(), name, isDefault: name === 'general', documentCount })
 export const noContent = () => new Response(null, { status: 204 })
 
 export interface Call { method: string; url: string; body: any; signal: AbortSignal | undefined }

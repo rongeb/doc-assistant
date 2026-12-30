@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useTopicLabel } from '../composables/useTopicLabel.ts'
+import { useCategoryLabel } from '../composables/useCategoryLabel.ts'
 import type { Result } from '../services/quality.ts'
 
 const { result, isNew, passageLabel } = defineProps<{ result: Result; isNew: boolean; passageLabel: (key: string) => string }>()
 const { t } = useI18n()
-const topicLabel = useTopicLabel()
+const categoryLabel = useCategoryLabel()
 const quoted = (words: readonly string[]) => words.map((w) => t('quality.quote', { w })).join(', ')
 const expected = computed(() => result.expectedPassages.map(passageLabel).join(' ; '))
 /** Citations [ref:E1] affichées comme aux visiteurs. */
@@ -25,8 +25,8 @@ const answer = computed(() => result.answer?.replace(/\[ref:\s*/g, '[') ?? null)
     </div>
     <dl class="space-y-1">
       <div v-if="result.collection">
-        <dt class="inline font-medium">{{ t('quality.topic') }}</dt>{{ ' ' }}
-        <dd class="inline break-words">{{ topicLabel(result.collection) }}</dd>
+        <dt class="inline font-medium">{{ t('quality.category') }}</dt>{{ ' ' }}
+        <dd class="inline break-words">{{ categoryLabel(result.collection) }}</dd>
       </div>
       <div v-if="expected">
         <dt class="inline font-medium">{{ t('quality.expected') }}</dt>{{ ' ' }}

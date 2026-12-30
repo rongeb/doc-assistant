@@ -4,9 +4,10 @@ import type { Pool } from 'pg'
 import { readSchema } from '../../src/db/schema.ts'
 
 /** PostgreSQL en mémoire avec le vrai pgvector : rien à installer pour lancer les tests. */
-export async function createDatabase(dimensions: number): Promise<{ db: Pool; close: () => Promise<void> }> {
+export async function createDatabase(dimensions: number): Promise<{ db: Pool; applySchema: () => Promise<unknown>; close: () => Promise<void> }> {
   const pglite = await PGlite.create({ extensions: { vector } })
-  await pglite.exec(await readSchema(dimensions))
+  const applySchema = async () => pglite.exec(await readSchema(dimensions))
+  await applySchema()
   const query = (sql: string, params?: unknown[]) => pglite.query(sql, params)
 
   // Une seule connexion ici : pendant une transaction, les autres requêtes attendent leur tour
@@ -27,5 +28,5 @@ export async function createDatabase(dimensions: number): Promise<{ db: Pool; cl
       return { query, release }
     },
   } as unknown as Pool
-  return { db, close: () => pglite.close() }
+  return { db, applySchema, close: () => pglite.close() }
 }

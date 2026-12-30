@@ -1,8 +1,11 @@
 // npm run corpus:index [-- --force]
 import pg from 'pg'
 import { loadConfig } from '../src/config.ts'
+import { resolveCollection } from '../src/db/collections.ts'
+import { wasDeleted } from '../src/db/documents.ts'
 import { checkStructure, canApprove } from '../src/ingestion/checks.ts'
 import { walkCorpus } from '../src/ingestion/corpus.ts'
+import { DEFAULT_COLLECTION } from '../src/ingestion/document.ts'
 import { indexDocument } from '../src/ingestion/indexer.ts'
 import { createServices } from '../src/services/index.ts'
 
@@ -26,7 +29,14 @@ for await (const entry of walkCorpus()) {
       console.log(`skipped    ${meta.id} (managed in the interface; --force to overwrite)`)
       continue
     }
-    const { status, chunkCount } = await indexDocument(db, embeddings, entry.document, { force })
+    if (!force && await wasDeleted(db, meta.id)) {
+      summary.unchanged++
+      console.log(`skipped    ${meta.id} (deleted in the interface; --force to publish it again)`)
+      continue
+    }
+    const collection = await resolveCollection(db, meta.collection)
+    if (collection === null) throw new Error(`unknown category "${meta.collection}": create it on the Categories page, or use "${DEFAULT_COLLECTION}"`)
+    const { status, chunkCount } = await indexDocument(db, embeddings, { meta: { ...meta, collection }, markdown }, { force })
     summary[status]++
     console.log(status === 'indexed' ? `indexed    ${meta.id} (${chunkCount} chunks, ${meta.status})` : `unchanged  ${meta.id}`)
   } catch (e) {

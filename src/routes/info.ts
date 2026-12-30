@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox'
 import { Type } from 'typebox'
-import { listCollections } from '../db/documents.ts'
+import { listCollectionsInService } from '../db/documents.ts'
 import { LocaleSchema } from '../locales.ts'
 
 const Info = Type.Object({
@@ -8,16 +8,18 @@ const Info = Type.Object({
   description: Type.String(),
   suggestions: Type.Array(Type.String()),
   contact: Type.Optional(Type.Object({ label: Type.String(), url: Type.String() })),
+  /** Jours de conservation des questions ; 0 : sans limite. */
+  retentionDays: Type.Integer(),
 })
 
 const infoRoutes: FastifyPluginAsyncTypebox = async (app) => {
   /** Ce que le front doit savoir de l'assistant : le schéma ne laisse pas sortir le reste. */
   app.get('/info', {
     schema: { querystring: Type.Object({ locale: LocaleSchema }), response: { 200: Info } },
-  }, async (req) => app.assistant.locales[req.query.locale])
+  }, async (req) => ({ ...app.assistant.locales[req.query.locale], retentionDays: app.config.QUESTION_RETENTION_DAYS }))
 
-  /** Thèmes que le visiteur peut choisir. */
-  app.get('/collections', { schema: { response: { 200: Type.Array(Type.String()) } } }, async () => listCollections(app.db))
+  /** Catégories que le visiteur peut choisir. */
+  app.get('/collections', { schema: { response: { 200: Type.Array(Type.String()) } } }, async () => listCollectionsInService(app.db))
 
   app.get('/health', {
     config: { rateLimit: false },

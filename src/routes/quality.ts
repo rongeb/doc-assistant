@@ -2,12 +2,13 @@ import createError from '@fastify/error'
 import type { FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox'
 import { Type } from 'typebox'
 import {
-  closeStaleRuns, createQuestion, deleteQuestion, findRun, listPassages, listQuestions, listRuns, listVisitorQuestions, RUN_STATUSES,
+  closeStaleRuns, createQuestion, deleteQuestion, findRun, listPassages, listQuestions, listRuns, listVisitorQuestions, RATINGS, RUN_STATUSES,
   updateQuestion,
 } from '../db/quality.ts'
+import { resolveCollection } from '../db/collections.ts'
 import { LocaleSchema } from '../locales.ts'
 import { MODES, PROBLEMS } from '../quality/evaluate.ts'
-import { ErrorBody, IdParams } from './schemas.ts'
+import { ErrorBody, IdParams, UnknownCollection } from './schemas.ts'
 
 const UnknownQuestion = createError('UNKNOWN_QUESTION', 'Unknown reference question', 404)
 const UnknownCheck = createError('UNKNOWN_CHECK', 'Unknown quality check', 404)
@@ -18,7 +19,7 @@ const CheckRunning = createError('CHECK_RUNNING', 'A quality check is already ru
 /** Borne la durée et le coût d'un contrôle complet. */
 const MAX_QUESTIONS = 200
 
-/** Null, ou texte vide : tous les thèmes. Null d'abord : sinon il serait converti en texte vide. */
+/** Null, ou texte vide : toutes les catégories. Null d'abord : sinon il serait converti en texte vide. */
 const Collection = Type.Union([Type.Null(), Type.String({ maxLength: 200 })], { default: null })
 const Words = Type.Array(Type.String({ minLength: 1, maxLength: 200 }), { maxItems: 10, default: [] })
 const Question = Type.Object({
@@ -56,17 +57,25 @@ const qualityRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.addHook('onRequest', app.requireRole('admin'))
   app.addHook('onSend', async (_req, reply) => { reply.header('cache-control', 'no-store') })
 
+  /** La question avec le nom exact de sa catégorie, comme elle sera enregistrée. */
+  async function withCollection<T extends { collection: string | null }>(fields: T): Promise<T> {
+    if (!fields.collection) return { ...fields, collection: null }
+    const collection = await resolveCollection(db, fields.collection)
+    if (collection === null) throw new UnknownCollection()
+    return { ...fields, collection }
+  }
+
   app.get('/questions', { schema: { response: { 200: Type.Array(Type.Object({ id: Type.String(), ...Question.properties })), '4xx': ErrorBody } } },
     async () => listQuestions(db))
 
   app.post('/questions', { schema: { body: Question, response: { 201: Created, '4xx': ErrorBody } } }, async (req, reply) => {
-    const id = await createQuestion(db, req.body, MAX_QUESTIONS)
+    const id = await createQuestion(db, await withCollection(req.body), MAX_QUESTIONS)
     if (!id) throw new TooManyQuestions()
     return reply.code(201).send({ id })
   })
 
   app.put('/questions/:id', { schema: { params: IdParams, body: Question, response: Done } }, async (req, reply) => {
-    if (!await updateQuestion(db, req.params.id, req.body)) throw new UnknownQuestion()
+    if (!await updateQuestion(db, req.params.id, await withCollection(req.body))) throw new UnknownQuestion()
     return reply.code(204).send(null)
   })
 
@@ -78,11 +87,27 @@ const qualityRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.get('/passages', { schema: { response: { 200: Type.Array(Type.Object({ ...Passage, documentId: Type.String(), collection: Type.String() })), '4xx': ErrorBody } } },
     async () => listPassages(db))
 
+  /** Des instants et non des jours : seul le navigateur connaît le fuseau horaire de la personne. */
   app.get('/visitor-questions', {
     schema: {
-      response: { 200: Type.Array(Type.Object({ question: Type.String(), locale: LocaleSchema, collection: Collection, badlyRated: Type.Boolean() })), '4xx': ErrorBody },
+      querystring: Type.Object({
+        rating: Type.Optional(Type.Enum(RATINGS)),
+        from: Type.Optional(Type.String({ format: 'date-time' })),
+        before: Type.Optional(Type.String({ format: 'date-time' })),
+        limit: Type.Integer({ minimum: 1, maximum: 10_000, default: 50 }),
+      }),
+      response: {
+        200: Type.Object({
+          hasMore: Type.Boolean(),
+          items: Type.Array(Type.Object({
+            question: Type.String(), locale: LocaleSchema, collection: Collection,
+            goodRatings: Type.Integer(), badRatings: Type.Integer(), askedAt: Type.String(),
+          })),
+        }),
+        '4xx': ErrorBody,
+      },
     },
-  }, async () => listVisitorQuestions(db))
+  }, async (req) => listVisitorQuestions(db, req.query))
 
   app.get('/checks', { schema: { response: { 200: Type.Array(Summary), '4xx': ErrorBody } } }, async () => {
     await closeStaleRuns(db)

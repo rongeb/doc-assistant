@@ -19,7 +19,21 @@ test('questions de référence, contrôle rapide, contrôle complet et rapport',
   const references = page.getByRole('list', { name: q.references })
   await expect(references.getByText('How long can I keep a film?')).toBeVisible()
 
-  await page.getByRole('list', { name: q.visitors }).getByRole('listitem').filter({ hasText: visitor }).getByRole('button', { name: q.follow }).click()
+  const asked = page.getByRole('list', { name: q.visitors }).getByRole('listitem').filter({ hasText: visitor })
+  await expect(asked).toContainText('1 negative rating')
+  const rating = async (name: string) => {
+    await page.getByLabel(q.rating, { exact: true }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+  await rating(q.ratings.good)
+  await expect(asked).toHaveCount(0)
+  await rating(q.ratings.bad)
+  await expect(asked).toBeVisible()
+  await page.getByLabel(q.to, { exact: true }).fill('2020-01-01')
+  await expect(page.getByText(q.noVisitorQuestion)).toBeVisible()
+  await page.getByLabel(q.to, { exact: true }).fill('')
+  await page.getByLabel(q.from, { exact: true }).fill('2020-01-01')
+  await asked.getByRole('button', { name: q.follow }).click()
   await expect(page.getByLabel(q.question, { exact: true })).toHaveValue(visitor)
   await expect(page.getByLabel(q.question, { exact: true })).toBeFocused()
   await expect(page.getByRole('button', { name: q.add, exact: true })).toBeDisabled()

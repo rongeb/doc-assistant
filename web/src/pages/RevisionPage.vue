@@ -8,25 +8,32 @@ import ReviewDecision from '../components/ReviewDecision.vue'
 import RevisionEditor from '../components/RevisionEditor.vue'
 import RevisionHistory from '../components/RevisionHistory.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import { useCategories } from '../composables/useCategories.ts'
 import { useRevision } from '../composables/useRevision.ts'
 import { useSession } from '../composables/useSession.ts'
-import { useTopics } from '../composables/useTopics.ts'
+import type { Meta } from '../services/documents.ts'
 
 const { id } = defineProps<{ id: string }>()
 const { t } = useI18n()
 const router = useRouter()
 const { user } = useSession()
 const { revision, pending, errorCode, save, submit, approve, reject, remove } = useRevision(id)
-// Chargés ici : l'éditeur est recréé à chaque enregistrement
-const topics = useTopics()
+// Chargées ici : l'éditeur est recréé à chaque enregistrement
+const { names, errorCode: categoryError } = useCategories()
 
 const editable = computed(() => revision.value?.status === 'draft' || revision.value?.status === 'rejected')
 const canDecide = computed(() => user.value?.role === 'admin' && revision.value?.status === 'submitted')
+const own = computed(() => revision.value?.authorId === user.value?.id)
+/** Comme sur le serveur : ses propres dépôts, sans rien à vérifier. */
+const publishes = computed(() => user.value?.autoApprove === true && own.value && revision.value?.alerts.length === 0)
 watchEffect(() => { document.title = revision.value?.title ?? t('documents.title') })
 
 /** Rappelle le contrôle qualité, sans rien bloquer, à qui vient de publier. */
 const justApproved = shallowRef(false)
 const approveThenSuggest = async () => { justApproved.value = await approve() }
+async function submitThenSuggest(meta: Meta, markdown: string) {
+  justApproved.value = await submit(meta, markdown) && revision.value?.status === 'approved'
+}
 
 async function removeAfterConfirmation() {
   if (confirm(t('review.confirmDelete')) && await remove()) await router.push('/documents')
@@ -49,25 +56,15 @@ async function removeAfterConfirmation() {
     </UAlert>
     <AlertList :alerts="revision.alerts" />
 
-    <div class="grid gap-6" :class="{ 'lg:grid-cols-2': revision.sourceText !== null }">
-      <section v-if="revision.sourceText !== null" class="space-y-2">
-        <h2 class="text-lg font-semibold">{{ t('review.source') }}</h2>
-        <UButton :to="`/api/revisions/${revision.id}/source`" external download variant="link" class="px-0 break-all">
-          {{ t('review.download', { name: revision.sourceName }) }}
-        </UButton>
-        <!-- interpolation : le contenu déposé est échappé, jamais interprété -->
-        <div tabindex="0" role="region" :aria-label="t('review.source')" class="max-h-[40rem] overflow-auto rounded-md border border-default p-3 text-sm whitespace-pre-wrap">{{ revision.sourceText }}</div>
-      </section>
-      <RevisionEditor
-        :key="revision.lockVersion" :revision="revision" :topics="topics" :editable="editable" :pending="pending"
-        @save="save" @submit="submit" @remove="removeAfterConfirmation"
-      />
-    </div>
-    <ReviewDecision
-      v-if="canDecide" :alert-count="revision.alerts.length" :own="revision.authorId === user?.id" :pending="pending"
-      @approve="approveThenSuggest" @reject="reject"
+    <RevisionEditor
+      :key="revision.lockVersion" :revision="revision" :categories="names" :editable="editable" :publishes="publishes" :pending="pending"
+      @save="save" @submit="submitThenSuggest" @remove="removeAfterConfirmation"
     />
+    <RevisionHistory :events="revision.events" />
   </template>
-  <ErrorAlert v-if="errorCode" :code="errorCode" />
-  <RevisionHistory v-if="revision" :events="revision.events" />
+  <ErrorAlert v-if="errorCode ?? categoryError" :code="(errorCode ?? categoryError)!" />
+  <ReviewDecision
+    v-if="revision && canDecide" :alert-count="revision.alerts.length" :own="own" :pending="pending"
+    @approve="approveThenSuggest" @reject="reject"
+  />
 </template>

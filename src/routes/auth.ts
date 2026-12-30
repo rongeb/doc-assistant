@@ -7,12 +7,12 @@ import type { ProviderName } from '../auth/oidc.ts'
 import { createToken, hashToken } from '../auth/tokens.ts'
 import {
   checkCredentials, consumeAccountLink, createAccountLink, createSession, deleteSession, findAccountLink,
-  findSessionUser, normalizeEmail, setPassword,
+  findSessionUser, normalizeEmail, setAutoApprove, setPassword,
 } from '../auth/users.ts'
 import { recordEvent } from '../db/events.ts'
 import { transaction } from '../db/transaction.ts'
 import { LocaleSchema } from '../locales.ts'
-import { ErrorBody, UserBody } from './schemas.ts'
+import { ErrorBody, SessionUserBody } from './schemas.ts'
 
 const InvalidCredentials = createError('INVALID_CREDENTIALS', 'Wrong email or password, or too many attempts', 401)
 const InvalidLink = createError('INVALID_LINK', 'Link expired or already used', 410)
@@ -57,7 +57,7 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
     schema: {
       response: {
         200: Type.Object({
-          user: Type.Union([UserBody, Type.Null()]),
+          user: Type.Union([SessionUserBody, Type.Null()]),
           providers: Type.Array(Type.String()),
           passwordReset: Type.Boolean(),
         }),
@@ -70,7 +70,7 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   app.post('/login', {
     config: slow,
-    schema: { body: Type.Object({ email: Email, password: Password }), response: { 200: UserBody, '4xx': ErrorBody } },
+    schema: { body: Type.Object({ email: Email, password: Password }), response: { 200: SessionUserBody, '4xx': ErrorBody } },
   }, async (req, reply) => {
     const user = await checkCredentials(db, req.body.email, req.body.password)
     if (!user) {
@@ -148,6 +148,19 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       await recordEvent(client, user.id, 'password_set', user.id, { purpose: 'change' })
     })
     await signIn(reply, user.id, 'password')            // les autres appareils, eux, sont déconnectés
+    return reply.code(204).send(null)
+  })
+
+  /** Réglage personnel : publier ses propres dépôts sans alerte dès qu'on les soumet. */
+  app.put('/auto-approve', {
+    onRequest: app.requireRole('admin'),
+    schema: { body: Type.Object({ enabled: Type.Boolean() }), response: NoContent },
+  }, async (req, reply) => {
+    const { enabled } = req.body
+    await transaction(db, async (client) => {
+      await setAutoApprove(client, req.user!.id, enabled)
+      await recordEvent(client, req.user!.id, 'auto_approve_updated', req.user!.id, { enabled })
+    })
     return reply.code(204).send(null)
   })
 

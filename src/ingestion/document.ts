@@ -7,6 +7,9 @@ const IsoDate = Type.String({ format: 'date' })
 const Nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T) =>
   Type.Optional(Type.Union([schema, Type.Null()]))
 
+/** Catégorie d'un document que personne n'a encore classé. */
+export const DEFAULT_COLLECTION = 'general'
+
 /** En-tête YAML de chaque fichier Markdown du corpus. */
 export const MetadataSchema = Type.Object({
   id: Type.String({ pattern: '^[a-z0-9_/-]+$' }),
@@ -53,7 +56,7 @@ export function draftMetadata(source: { name: string; type: string; title?: stri
   return {
     id: slugify(base),
     title: source.title || base,
-    collection: 'uncategorized',
+    collection: DEFAULT_COLLECTION,
     document_type: 'uncategorized',
     source_type: source.type,
     source_ref: source.url ?? source.name,

@@ -51,7 +51,7 @@ describe('useAction', () => {
 })
 
 describe('useAssistantInfo', () => {
-  const info = (name: string) => ({ name, description: '', suggestions: [] })
+  const info = (name: string) => ({ name, description: '', suggestions: [], retentionDays: 90 })
 
   it('se recharge quand la langue change', async () => {
     mockApi({ 'GET /api/info?locale=en': () => json(info('Assistant')), 'GET /api/info?locale=fr': () => json(info('Assistante')) })
@@ -237,6 +237,12 @@ describe('useRevision', () => {
     expect(api.calls[1]!.body).toEqual({ lockVersion: 1, meta, markdown: 'corrigé' })
     expect(api.calls[3]!.body).toEqual({ lockVersion: 2 })
     expect(revision.value?.lockVersion).toBe(3)
+  })
+
+  it('relit la version même si la publication automatique échoue : elle est bien soumise', async () => {
+    const { submit, errorCode, revision } = await open({ 'PUT /api/revisions/r1': bump, 'POST /api/revisions/r1/submit': () => { bump(); return failure('INDEXING_FAILED', 502) } })
+    expect(await submit(meta, 'x')).toBe(false)
+    expect([errorCode.value, revision.value?.lockVersion]).toEqual(['INDEXING_FAILED', 3])
   })
 
   it('ne soumet pas si l\'enregistrement échoue', async () => {

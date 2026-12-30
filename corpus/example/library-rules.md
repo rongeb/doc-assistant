@@ -1,7 +1,7 @@
 ---
 id: example/library-rules
 title: Règlement de la médiathèque (exemple)
-collection: example
+collection: general
 document_type: rules
 source_type: md
 source_ref: rédigé pour la démonstration

@@ -12,7 +12,7 @@ export interface ReferenceQuestion {
   id: string
   locale: Locale
   question: string
-  /** Thème choisi par le visiteur ; null : tous. */
+  /** Catégorie choisie par le visiteur ; null : toutes. */
   collection: string | null
   /** Un seul suffit : '<document>#<section>', ou '<document>' pour l'ensemble. Vide : question hors sujet. */
   expectedPassages: string[]
@@ -43,7 +43,7 @@ export interface Result {
   questionId: string
   locale: Locale
   question: string
-  /** Absent des rapports antérieurs au choix du thème. */
+  /** Absent des rapports antérieurs au choix de la catégorie. */
   collection?: string | null
   expectedPassages: string[]
   /** Place du passage attendu dans la recherche, à partir de 1. */
@@ -115,7 +115,7 @@ export const failedResult = (q: ReferenceQuestion): Result =>
 const describe = (q: ReferenceQuestion) =>
   ({ questionId: q.id, locale: q.locale, question: q.question, collection: q.collection, expectedPassages: q.expectedPassages })
 
-/** Un document archivé, périmé ou passé dans un autre thème explique l'échec mieux que « introuvable ». */
+/** Un document archivé, périmé ou passé dans une autre catégorie explique l'échec mieux que « introuvable ». */
 async function isInService(db: Pool, { expectedPassages, collection }: ReferenceQuestion): Promise<boolean> {
   const { rows } = await db.query(
     `SELECT 1 FROM chunks c JOIN documents d ON d.id = c.document_id

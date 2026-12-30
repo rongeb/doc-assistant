@@ -8,7 +8,6 @@ const REFRESH_MS = 1500
 export function useQualityChecks() {
   const checks = shallowRef<api.CheckSummary[]>([])
   const report = shallowRef<api.Check | null>(null)
-  const loaded = shallowRef(false)
   const { pending, errorCode, run } = useAction()
   const current = computed(() => checks.value.find((c) => c.status === 'running'))
   let selected: string | undefined
@@ -36,7 +35,7 @@ export function useQualityChecks() {
     selected = id
     await refresh()
   })
-  onMounted(async () => { loaded.value = await run(refresh) })
+  onMounted(() => run(refresh))
   onScopeDispose(() => {
     disposed = true
     clearTimeout(timer)
@@ -44,7 +43,7 @@ export function useQualityChecks() {
 
   return {
     checks: readonly(checks) as Readonly<typeof checks>, report: readonly(report) as Readonly<typeof report>,
-    loaded: readonly(loaded), current, pending, errorCode, open,
+    current, pending, errorCode, open,
     start: (mode: api.Mode) => run(async () => {
       selected = await api.startCheck(mode)
       await refresh()

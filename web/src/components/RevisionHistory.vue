@@ -13,7 +13,7 @@ const formatDate = useDateFormat()
     <h2 class="text-lg font-semibold">{{ t('review.history') }}</h2>
     <ul class="space-y-1 text-sm">
       <li v-for="(e, i) in events" :key="i">
-        {{ formatDate(e.at) }} — {{ t(`events.${e.action}`) }}, {{ e.userName }}
+        {{ formatDate(e.at) }} — {{ t(e.automatic ? 'events.automatic_approval' : `events.${e.action}`) }}, {{ e.userName }}
         <strong v-if="e.own"> ({{ t('review.selfApproved') }})</strong>
       </li>
     </ul>

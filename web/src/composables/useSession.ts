@@ -7,7 +7,7 @@ const session = shallowRef<accounts.Session | null>(null)
 let loading: Promise<void> | undefined
 
 const user = computed(() => session.value?.user ?? null)
-const setUser = (value: accounts.User | null) => { if (session.value) session.value = { ...session.value, user: value } }
+const setUser = (value: accounts.SessionUser | null) => { if (session.value) session.value = { ...session.value, user: value } }
 setSessionLostHandler(() => setUser(null))
 
 /** Le serveur seul décide des droits ; ceci ne sert qu'à afficher les bons écrans. */
@@ -25,5 +25,9 @@ export function useSession() {
     await accounts.logout()
     setUser(null)
   }
-  return { session: readonly(session), user, load, login, logout }
+  async function setAutoApprove(enabled: boolean) {
+    await accounts.saveAutoApprove(enabled)
+    if (user.value) setUser({ ...user.value, autoApprove: enabled })
+  }
+  return { session: readonly(session), user, load, login, logout, setAutoApprove }
 }

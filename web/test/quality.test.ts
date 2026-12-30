@@ -6,8 +6,8 @@ import ReferenceQuestionForm from '../src/components/ReferenceQuestionForm.vue'
 import { useQualityChecks } from '../src/composables/useQualityChecks.ts'
 import { setLocale } from '../src/i18n.ts'
 import QualityPage from '../src/pages/QualityPage.vue'
-import type { Check, ReferenceQuestion, Result } from '../src/services/quality.ts'
-import { deferred, failure, json, mockApi, noContent, render, t, withSetup } from './helpers.ts'
+import type { Check, ReferenceQuestion, Result, VisitorQuestion } from '../src/services/quality.ts'
+import { choose, deferred, failure, json, mockApi, noContent, render, t, withSetup } from './helpers.ts'
 
 const question = (fields: Partial<ReferenceQuestion> = {}): ReferenceQuestion =>
   ({ id: 'q1', locale: 'fr', question: 'Durée du prêt ?', collection: null, expectedPassages: ['rules#2.1'], mustContain: [], mustNotContain: [], ...fields })
@@ -30,7 +30,6 @@ describe('suivi des contrôles', () => {
     const { result: r } = withSetup(useQualityChecks)
     await flushPromises()
     expect(r.report.value?.id).toBe('c1')
-    expect(r.loaded.value).toBe(true)
     await vi.advanceTimersByTimeAsync(10_000)
     expect(api.calls).toHaveLength(2)
   })
@@ -161,10 +160,13 @@ describe('formulaire d\'une question', () => {
   })
 })
 
+const visitorQuestion = (fields: Partial<VisitorQuestion> = {}): VisitorQuestion =>
+  ({ question: 'Où garer mon vélo ?', locale: 'fr', collection: 'Java', goodRatings: 0, badRatings: 1, askedAt: '2026-01-02T10:00:00Z', ...fields })
+
 describe('page', () => {
   const routes = {
     'GET /api/quality/checks': () => json([]), 'GET /api/quality/questions': () => json([question()]),
-    'GET /api/quality/visitor-questions': () => json([{ question: 'Où garer mon vélo ?', locale: 'fr', collection: 'Java', badlyRated: true }]),
+    'GET /api/quality/visitor-questions?limit=50': () => json({ items: [visitorQuestion()], hasMore: false }),
     'GET /api/quality/passages': () => json([{ key: 'rules#2.1', documentId: 'rules', collection: 'example', title: 'Règles', heading: '2.1 Durée' }]),
   }
   async function page(extra: Parameters<typeof mockApi>[0] = {}) {
@@ -174,11 +176,10 @@ describe('page', () => {
     return { ...view, api }
   }
 
-  it('déplie le guide à la première visite seulement', async () => {
-    expect((await page()).wrapper.get('details').attributes('open')).toBeDefined()
-    const later = await page({ 'GET /api/quality/checks': () => json([check()]), 'GET /api/quality/checks/c1': () => json(check()) })
-    expect(later.wrapper.get('details').attributes('open')).toBeUndefined()
-    expect(later.text()).toContain('Règles — 2.1 Durée')
+  it('le contrôle se lance dès le haut de la page ; le guide reste replié', async () => {
+    const view = await page()
+    expect(view.wrapper.get('details').attributes('open')).toBeUndefined()
+    expect(view.text().indexOf(t('quality.launch'))).toBeLessThan(view.text().indexOf(t('quality.description')))
   })
 
   it('un refus garde le formulaire et la saisie', async () => {
@@ -195,7 +196,7 @@ describe('page', () => {
     const view = await page({ 'DELETE /api/quality/questions/q1': () => noContent() })
     await view.button(t('quality.follow')).trigger('click')
     expect((view.field(t('quality.question')).element as HTMLInputElement).value).toBe('Où garer mon vélo ?')
-    expect(view.field(t('topics.label')).text(), 'dans le thème du visiteur').toBe('Java')
+    expect(view.field(t('categories.label')).text(), 'dans la catégorie du visiteur').toBe('Java')
 
     const confirm = vi.fn(() => false)
     vi.stubGlobal('confirm', confirm)
@@ -205,5 +206,71 @@ describe('page', () => {
     await view.button(t('review.delete')).trigger('click')
     await flushPromises()
     expect(view.api.names()).toContain('DELETE /api/quality/questions/q1')
+  })
+
+  describe('questions des visiteurs', () => {
+    const URL = '/api/quality/visitor-questions?limit='
+    const start = (day: string) => encodeURIComponent(new Date(`${day}T00:00`).toISOString())
+
+    it('affichent leur date et leurs avis', async () => {
+      const view = await page({ [`GET ${URL}50`]: () => json({ hasMore: false, items: [
+        visitorQuestion({ goodRatings: 2 }), visitorQuestion({ question: 'Horaires ?', badRatings: 0, collection: null }),
+      ] }) })
+      const items = view.wrapper.findAll(`ul[aria-label="${t('quality.visitors')}"] li`).map((li) => li.text().replace(/\s+/g, ' '))
+      expect(items[0]).toMatch(/Où garer mon vélo \?.*Jan 2, 2026.* · Java.*2 positive ratings.*1 negative rating/)
+      expect(items[1]).toContain(t('quality.notRated'))
+      expect(view.hasButton(t('quality.showMore'))).toBe(false)
+    })
+
+    it('se filtrent par note et par jours, dernier jour compris, même si plus rien ne reste', async () => {
+      const none = () => json({ items: [], hasMore: false })
+      const both = `GET ${URL}50&rating=bad&from=${start('2026-01-02')}`
+      const view = await page({ [`GET ${URL}50&rating=bad`]: none, [both]: none, [`${both}&before=${start('2026-01-06')}`]: none })
+      await choose(view, t('quality.rating'), t('quality.ratings.bad'))
+      expect(view.text()).toContain(t('quality.noVisitorQuestion'))
+      await view.field(t('quality.from')).setValue('2026-01-02')
+      await view.field(t('quality.to')).setValue('2026-01-05')
+      await flushPromises()
+      expect(view.api.names().at(-1)).toBe(`${both}&before=${start('2026-01-06')}`)
+      expect(view.wrapper.find('[role=alert]').exists()).toBe(false)
+      await view.field(t('quality.to')).setValue('')
+      await flushPromises()
+      expect(view.api.names().at(-1)).toBe(both)
+    })
+
+    it('« Voir plus » allonge la liste, réessaie après une panne, et un filtre repart de 50', async () => {
+      let broken = true
+      const view = await page({
+        [`GET ${URL}50`]: () => json({ items: Array.from({ length: 50 }, (_, i) => visitorQuestion({ question: `Q${i}` })), hasMore: true }),
+        [`GET ${URL}100`]: () => (broken ? failure('ERROR', 500)
+          : json({ items: Array.from({ length: 60 }, (_, i) => visitorQuestion({ question: `Q${i}` })), hasMore: false })),
+        [`GET ${URL}50&rating=good`]: () => json({ items: [], hasMore: false }),
+      })
+      const count = () => view.wrapper.findAll(`ul[aria-label="${t('quality.visitors')}"] li`).length
+      const more = async () => { await view.button(t('quality.showMore')).trigger('click'); await flushPromises() }
+      await more()
+      expect(view.wrapper.get('[role=alert]').text()).toBe(t('errors.UNAVAILABLE'))
+      expect(count(), 'la liste reste affichée').toBe(50)
+      broken = false
+      await more()
+      expect(count()).toBe(60)
+      expect(view.hasButton(t('quality.showMore'))).toBe(false)
+      expect(view.wrapper.find('[role=alert]').exists()).toBe(false)
+      const before = view.api.calls.length
+      await choose(view, t('quality.rating'), t('quality.ratings.good'))
+      expect(view.api.names().slice(before), 'une seule requête').toEqual([`GET ${URL}50&rating=good`])
+    })
+
+    it('le filtre reste en place après avoir enregistré une question reprise', async () => {
+      const view = await page({
+        [`GET ${URL}50&rating=bad`]: () => json({ items: [visitorQuestion()], hasMore: false }), 'PUT /api/quality/questions/q1': noContent,
+      })
+      await choose(view, t('quality.rating'), t('quality.ratings.bad'))
+      await view.button(t('documents.edit')).trigger('click')
+      await view.wrapper.get('form').trigger('submit')
+      await flushPromises()
+      expect(view.field(t('quality.rating')).text()).toBe(t('quality.ratings.bad'))
+      expect(view.api.names().at(-1)).toBe(`GET ${URL}50&rating=bad`)
+    })
   })
 })

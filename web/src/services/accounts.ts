@@ -4,7 +4,9 @@ import { call, json } from './http.ts'
 export type Role = 'contributor' | 'admin'
 export type Provider = 'google' | 'microsoft'
 export interface User { id: string; email: string; name: string; role: Role }
-export interface Session { user: User | null; providers: Provider[]; passwordReset: boolean }
+/** `autoApprove` : ses propres dépôts sans anomalie sont publiés dès qu'il les soumet. */
+export interface SessionUser extends User { autoApprove: boolean }
+export interface Session { user: SessionUser | null; providers: Provider[]; passwordReset: boolean }
 export interface Account extends User { disabled: boolean; hasPassword: boolean; providers: Provider[]; lastLoginAt: string | null }
 
 export const PROVIDER_NAMES: Record<Provider, string> = { google: 'Google', microsoft: 'Microsoft' }
@@ -12,7 +14,7 @@ export const PROVIDER_NAMES: Record<Provider, string> = { google: 'Google', micr
 export const PASSWORD_MIN = 15
 
 export const fetchSession = async (): Promise<Session> => (await call('/api/auth/session')).json()
-export const login = async (email: string, password: string): Promise<User> =>
+export const login = async (email: string, password: string): Promise<SessionUser> =>
   (await call('/api/auth/login', json({ email, password }))).json()
 export const logout = async () => { await call('/api/auth/logout', { method: 'POST' }) }
 export const requestReset = async (email: string, locale: Locale) => { await call('/api/auth/forgot', json({ email, locale })) }
@@ -22,6 +24,7 @@ export const setPassword = async (token: string, password: string) => { await ca
 export const changePassword = async (currentPassword: string, newPassword: string) => {
   await call('/api/auth/change-password', json({ currentPassword, newPassword }))
 }
+export const saveAutoApprove = async (enabled: boolean) => { await call('/api/auth/auto-approve', json({ enabled }, 'PUT')) }
 
 /** Quitte la page pour celle du fournisseur ; avec `token`, relie ce compte externe au compte invité. */
 export async function goToProvider(provider: Provider, token?: string) {

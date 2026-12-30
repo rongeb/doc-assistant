@@ -60,17 +60,40 @@ export async function listPassages(db: Pool): Promise<(Passage & { documentId: s
   return rows.map((r) => ({ key: r.key, documentId: r.document_id, title: r.title, heading: r.heading, collection: r.collection }))
 }
 
-/** Vraies questions des visiteurs, les réponses mal notées d'abord, sans celles déjà suivies. */
-export async function listVisitorQuestions(db: Pool, limit = 10): Promise<{ question: string; locale: Locale; collection: string | null; badlyRated: boolean }[]> {
+export const RATINGS = ['good', 'bad'] as const
+export interface VisitorQuestionFilters { rating?: typeof RATINGS[number]; from?: string; before?: string; limit: number }
+export interface VisitorQuestion {
+  question: string
+  locale: Locale
+  collection: string | null
+  goodRatings: number
+  badRatings: number
+  /** Dernière fois qu'elle a été posée. */
+  askedAt: string
+}
+
+/** Vraies questions des visiteurs, les plus récentes d'abord, sans doublon ni celles déjà suivies. */
+export async function listVisitorQuestions(
+  db: Pool, { rating, from, before, limit }: VisitorQuestionFilters,
+): Promise<{ items: VisitorQuestion[]; hasMore: boolean }> {
   const { rows } = await db.query(
-    `SELECT min(e.question) AS question, e.locale, min(e.collection) AS collection, bool_or(COALESCE(e.rating = -1, false)) AS badly_rated
+    `SELECT min(e.question) AS question, e.locale, min(e.collection) AS collection, max(e.created_at) AS asked_at,
+            count(*) FILTER (WHERE e.rating = 1)::int AS good, count(*) FILTER (WHERE e.rating = -1)::int AS bad
      FROM exchanges e
-     WHERE NOT EXISTS (SELECT 1 FROM reference_questions r WHERE lower(r.question) = lower(e.question)
+     WHERE ($2::timestamptz IS NULL OR e.created_at >= $2) AND ($3::timestamptz IS NULL OR e.created_at < $3)
+       AND NOT EXISTS (SELECT 1 FROM reference_questions r WHERE lower(r.question) = lower(e.question)
                          AND lower(r.collection) IS NOT DISTINCT FROM lower(e.collection))
      GROUP BY lower(e.question), e.locale, lower(e.collection)
-     ORDER BY badly_rated DESC, max(e.created_at) DESC
-     LIMIT $1::int`, [limit])
-  return rows.map((r) => ({ question: r.question, locale: r.locale, collection: r.collection, badlyRated: r.badly_rated }))
+     HAVING $4::int IS NULL OR bool_or(e.rating = $4)
+     ORDER BY asked_at DESC, question
+     LIMIT $1::int`, [limit + 1, from ?? null, before ?? null, rating ? { good: 1, bad: -1 }[rating] : null])
+  return {
+    // Une ligne de trop suffit à savoir s'il en reste
+    hasMore: rows.length > limit,
+    items: rows.slice(0, limit).map((r) => ({
+      question: r.question, locale: r.locale, collection: r.collection, goodRatings: r.good, badRatings: r.bad, askedAt: r.asked_at.toISOString(),
+    })),
+  }
 }
 
 /** Sans nouvelle depuis 3 minutes : le serveur qui menait ce contrôle s'est arrêté brutalement. */

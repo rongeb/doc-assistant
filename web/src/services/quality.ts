@@ -7,7 +7,7 @@ export type Mode = 'search' | 'full'
 export interface QuestionFields {
   locale: Locale
   question: string
-  /** Thème choisi ; null : tous. */
+  /** Catégorie choisie ; null : toutes. */
   collection: string | null
   /** Un seul suffit ; vide : question hors sujet. */
   expectedPassages: string[]
@@ -15,7 +15,17 @@ export interface QuestionFields {
   mustNotContain: string[]
 }
 export interface ReferenceQuestion extends QuestionFields { id: string }
-export interface VisitorQuestion { question: string; locale: Locale; collection: string | null; badlyRated: boolean }
+export interface VisitorQuestion {
+  question: string
+  locale: Locale
+  collection: string | null
+  goodRatings: number
+  badRatings: number
+  askedAt: string
+}
+export const RATINGS = ['good', 'bad'] as const
+/** Jours au format AAAA-MM-JJ, tous deux compris ; vide : sans limite. */
+export interface VisitorQuestionFilters { rating: typeof RATINGS[number] | null; from: string; to: string }
 export interface Passage { key: string; title: string; heading: string }
 export interface PublishedPassage extends Passage { documentId: string; collection: string }
 
@@ -49,7 +59,23 @@ export interface Check extends CheckSummary {
 
 export const fetchQuestions = async (): Promise<ReferenceQuestion[]> => (await call('/api/quality/questions')).json()
 export const fetchPassages = async (): Promise<PublishedPassage[]> => (await call('/api/quality/passages')).json()
-export const fetchVisitorQuestions = async (): Promise<VisitorQuestion[]> => (await call('/api/quality/visitor-questions')).json()
+
+/** Début du jour, dans le fuseau horaire de la personne. */
+function startOfDay(day: string, offset = 0): string {
+  const date = new Date(`${day}T00:00`)
+  date.setDate(date.getDate() + offset)
+  return date.toISOString()
+}
+export async function fetchVisitorQuestions(
+  { rating, from, to }: VisitorQuestionFilters, limit: number, signal: AbortSignal,
+): Promise<{ items: VisitorQuestion[]; hasMore: boolean }> {
+  const query = new URLSearchParams({
+    limit: String(limit),
+    ...(rating && { rating }), ...(from && { from: startOfDay(from) }), ...(to && { before: startOfDay(to, 1) }),
+  })
+  return (await call(`/api/quality/visitor-questions?${query}`, { signal })).json()
+}
+
 export const saveQuestion = async (fields: QuestionFields, id?: string) => {
   await call(`/api/quality/questions${id ? `/${id}` : ''}`, json(fields, id ? 'PUT' : 'POST'))
 }

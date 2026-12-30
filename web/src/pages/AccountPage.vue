@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { shallowRef, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AutoApproveSetting from '../components/AutoApproveSetting.vue'
 import ErrorAlert from '../components/ErrorAlert.vue'
 import PasswordField from '../components/PasswordField.vue'
 import { useAction } from '../composables/useAction.ts'
@@ -25,6 +26,7 @@ async function submit() {
   <div class="mx-auto max-w-sm space-y-4">
     <h1 class="text-2xl font-semibold">{{ t('account.title') }}</h1>
     <p v-if="user" class="text-muted">{{ user.name }} — {{ user.email }} — {{ t(`roles.${user.role}`) }}</p>
+    <AutoApproveSetting v-if="user?.role === 'admin'" />
     <h2 class="text-lg font-semibold">{{ t('account.changePassword') }}</h2>
     <p class="text-sm text-muted">{{ t('account.changeHint') }}</p>
     <form class="space-y-4" @submit.prevent="submit">

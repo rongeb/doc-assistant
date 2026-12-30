@@ -4,9 +4,9 @@ import { useSession } from '../src/composables/useSession.ts'
 import { setLocale } from '../src/i18n.ts'
 import DocumentsPage from '../src/pages/DocumentsPage.vue'
 import RevisionPage from '../src/pages/RevisionPage.vue'
-import { deferred, failure, json, mockApi, noContent, render, t } from './helpers.ts'
+import { category, choose, deferred, failure, json, mockApi, noContent, render, t } from './helpers.ts'
 
-const lists = { 'GET /api/revisions': () => json([]), 'GET /api/documents': () => json([]) }
+const lists = { 'GET /api/revisions': () => json([]), 'GET /api/documents': () => json([]), 'GET /api/collections/all': () => json([category('general'), category('Java')]) }
 const isDisabled = (b: { attributes: (name: string) => string | undefined }) => b.attributes('disabled') !== undefined
 
 /** Répond à chaque appel par la réponse suivante. */
@@ -33,7 +33,7 @@ describe('dépôt d\'un document', () => {
     ['fr', 'SERVER_BUSY', 503, 'traite déjà d\'autres documents'],
   ] as const)('[%s] explique le refus %s', async (locale, code, status, expected) => {
     setLocale(locale)
-    const view = await page({ 'POST /api/revisions': () => failure(code, status) })
+    const view = await page({ 'POST /api/revisions?collection=general': () => failure(code, status) })
     await chooseFile(view)
     await view.wrapper.get('form').trigger('submit')
     await flushPromises()
@@ -43,7 +43,7 @@ describe('dépôt d\'un document', () => {
   it('le fichier : bloqué pendant la conversion, puis on peut réessayer après un refus', async () => {
     const first = deferred<Response>()
     let attempts = 0
-    const view = await page({ 'POST /api/revisions': () => (attempts++ ? json({ id: 'r1' }, 201) : first.promise) })
+    const view = await page({ 'POST /api/revisions?collection=general': () => (attempts++ ? json({ id: 'r1' }, 201) : first.promise) })
     await chooseFile(view)
     const [form] = view.wrapper.findAll('form')
     await form!.trigger('submit')
@@ -75,6 +75,15 @@ describe('dépôt d\'un document', () => {
     expect(view.api.names().filter((n) => n.startsWith('POST'))).toHaveLength(2)
     expect(view.alert().exists()).toBe(false)
   })
+
+  it('un nouveau document va dans la catégorie choisie', async () => {
+    const view = await page({ 'POST /api/revisions/from-url': () => json({ id: 'r1' }, 201) })
+    await choose(view, t('categories.label'), 'Java')
+    await view.field(t('pageImport.url')).setValue('https://example.test/')
+    await view.wrapper.findAll('form')[1]!.trigger('submit')
+    await flushPromises()
+    expect(view.api.calls.at(-1)!.body).toEqual({ url: 'https://example.test/', collection: 'Java' })
+  })
 })
 
 describe('validation d\'un document', () => {
@@ -87,7 +96,7 @@ describe('validation d\'un document', () => {
     const api = mockApi({
       'GET /api/auth/session': () => json({ user: { id: 'u1', email: 'a@x.test', name: 'A', role: 'admin' }, providers: [], passwordReset: false }),
       'GET /api/revisions/r1': () => json(revision),
-      'GET /api/collections': () => json([]),
+      'GET /api/collections/all': () => json([]),
       'POST /api/revisions/r1/approve': inTurn(failure('TOO_COMPLEX', 422), noContent()),
     })
     await useSession().load()

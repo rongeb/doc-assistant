@@ -203,7 +203,7 @@ describe('reranker', () => {
   })
 })
 
-describe('thèmes', () => {
+describe('catégories', () => {
   it('liste ceux des documents en service, sans doublon de majuscules', async () => {
     const add = (id: string, collection: string, more: Partial<Metadata> = {}) =>
       indexDocument(db, embeddings, { meta: { ...example.meta, id, collection, related_references: [], ...more }, markdown: '## 1 Zébus\n\nTexte.' })
@@ -213,11 +213,11 @@ describe('thèmes', () => {
     await add('t4', 'Perdu', { expiry_date: '2020-01-01' })
     await add('t5', 'Archive', { status: 'archived' })
     await withApp(fakeServices().services, async (app) => {
-      assert.deepEqual((await app.inject('/api/collections')).json(), ['example', 'Java'])
+      assert.deepEqual((await app.inject('/api/collections')).json(), ['general', 'Java'])
     })
   })
 
-  it('la question ne cherche que dans le thème choisi, et le retient', async () => {
+  it('la question ne cherche que dans la catégorie choisie, et la retient', async () => {
     await withApp(fakeServices().services, async (app) => {
       const stream = readStream((await ask(app, { question: 'Zébus ?', filters: { collection: 'JAVA' } })).body)
       assert.equal(stream.get('sources').length, 3)
@@ -232,7 +232,8 @@ describe('autres routes', () => {
   it('/api/info n\'expose pas les consignes ; /api/health répond', async () => {
     await withApp(fakeServices().services, async (app) => {
       const info = (await app.inject('/api/info')).json()
-      assert.deepEqual(Object.keys(info).sort(), ['contact', 'description', 'name', 'suggestions'])
+      assert.deepEqual(Object.keys(info).sort(), ['contact', 'description', 'name', 'retentionDays', 'suggestions'])
+      assert.equal(info.retentionDays, 90)
       assert.equal(info.name, assistant.locales.en.name)
       assert.equal((await app.inject('/api/info?locale=fr')).json().name, assistant.locales.fr.name)
       assert.equal((await app.inject('/api/info?locale=es')).statusCode, 400)

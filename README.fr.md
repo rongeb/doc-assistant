@@ -122,7 +122,7 @@ PostgreSQL étant démarré, il suffit de `npm run dev:server` et `npm run dev:w
 | modifié `src/` | rien : le serveur redémarre seul |
 | modifié `web/src/` | rien : la page se met à jour seule |
 | modifié `.env` ou `config/assistant.json` | arrêter et relancer `dev:server` |
-| récupéré une nouvelle version du projet | relancer `npm install`, puis `npm run db:init` (vos données sont conservées) |
+| récupéré une nouvelle version du projet | relancer `npm install`, puis `npm run db:init` (vos données sont conservées ; les anciens thèmes deviennent des catégories) |
 
 ### En cas de problème
 
@@ -148,7 +148,8 @@ Les visiteurs posent leurs questions sans compte. Les autres écrans demandent u
 | Déposer un fichier, corriger ses brouillons, les soumettre | Oui | Oui |
 | Voir et corriger les dépôts des autres | Non | Oui |
 | Valider ou refuser avec un motif | Non | Oui |
-| Archiver ou rétablir un document | Non | Oui |
+| Archiver, rétablir ou supprimer un document publié | Non | Oui |
+| Gérer les catégories | Non | Oui |
 | Lancer le contrôle qualité et gérer ses questions | Non | Oui |
 | Gérer les comptes | Non | Oui |
 
@@ -190,15 +191,20 @@ Il n'y a pas de second facteur pour la connexion par mot de passe ; Google et Mi
 
 Un document publié peut être modifié ou remplacé : la nouvelle version suit le même circuit. Le fichier d'origine de chaque version est conservé en base.
 
-### Classer par thème
+L'écran `/documents` a trois onglets : à valider, publiés, brouillons et historique. « Rechercher un document » cherche dans tous les états, par titre ou nom de fichier ; « Guide de bonnes pratiques » explique, exemples à l'appui, ce qui rend un document facile à exploiter.
 
-Le champ « Thème » de l'écran de relecture range un document, par exemple dans `Java` ou `TypeScript`. Dès que les documents publiés couvrent deux thèmes, un menu apparaît au-dessus de la question : la recherche se limite alors au thème choisi, ou porte sur tous par défaut. Le choix est retenu dans le navigateur.
+- **Archiver** retire un document des réponses ; il peut être rétabli. **Supprimer** est définitif : le document, toutes ses versions et les fichiers d'origine. L'historique garde qui a supprimé quoi.
+- **L'approbation automatique** est désactivée au départ. Chaque administrateur peut l'activer dans « Mon compte » : ses propres dépôts sont alors publiés dès qu'il les soumet, à condition qu'aucune alerte ne soit signalée. Les dépôts des autres attendent toujours un administrateur.
 
-- Un document n'a qu'un thème. Un guide commun à plusieurs a sa place dans un thème à part, par exemple `Général`.
-- Les majuscules ne comptent pas : `java` et `Java` sont le même thème. Un document non classé apparaît sous « Non classé ».
-- Changer le thème d'un document publié passe par une nouvelle version, comme toute modification.
-- Une section citée dans « Sections liées » est jointe à la réponse même si elle est dans un autre thème.
-- C'est un critère de recherche, pas un droit d'accès : tous les visiteurs voient tous les thèmes.
+### Catégories
+
+Les administrateurs gèrent la liste sur l'écran `/categories`. Un document va dans « Général », sauf si une autre catégorie est choisie au dépôt ou à la relecture. Dès que les documents publiés couvrent deux catégories, un menu apparaît au-dessus de la question : la recherche se limite alors à la catégorie choisie, ou porte sur toutes par défaut. Le choix est retenu dans le navigateur.
+
+- Renommer s'applique aussitôt à tous les documents, sans nouvelle validation ni coût d'IA. Supprimer une catégorie range d'abord ses documents dans une autre : c'est aussi la façon de fusionner des doublons.
+- « Général » existe toujours ; son nom en base est `general`. Les majuscules ne comptent pas : `java` et `Java` sont la même catégorie.
+- Changer la catégorie d'un seul document publié passe par une nouvelle version, comme toute modification.
+- Une section citée dans « Sections liées » est jointe à la réponse même si elle est dans une autre catégorie.
+- C'est un critère de recherche, pas un droit d'accès : tous les visiteurs voient toutes les catégories.
 
 ### Importer une page par son adresse
 
@@ -220,12 +226,12 @@ Les commandes suivantes passent par des fichiers du dossier `corpus`, sans circu
 
 1. `npm run convert -- fichier.docx`, ou `npm run import-site -- https://exemple.fr/sitemap.xml "/aide/"`.
 2. Relisez, complétez l'en-tête et passez `status` à `approved`. Une alerte sans gravité se recopie dans `accepted_alerts`.
-3. `npm run corpus:check`, puis `npm run corpus:index`. Seuls les documents modifiés sont recalculés, et ceux validés dans l'interface ne sont pas écrasés (sauf `--force`).
+3. `npm run corpus:check`, puis `npm run corpus:index`. Seuls les documents modifiés sont recalculés, et ceux validés dans l'interface ne sont pas écrasés, ni ceux supprimés dans l'interface remis en service (sauf `--force`).
 
 | En-tête | Rôle |
 | --- | --- |
 | `id`, `title`, `source_type`, `source_ref` | Identité et origine (obligatoires) |
-| `collection` | Thème, proposé aux visiteurs |
+| `collection` | Catégorie : `general`, ou un nom qui existe sur l'écran `/categories` |
 | `document_type`, `tags` | Classement libre, utilisable comme filtre dans l'API |
 | `status` | `draft`, `approved` ou `archived` ; seuls les documents approuvés servent aux réponses |
 | `doc_version`, `effective_date`, `expiry_date` | Hors de ses dates, un document est ignoré |
@@ -237,7 +243,7 @@ Les commandes suivantes passent par des fichiers du dossier `corpus`, sans circu
 
 Valider un document confirme que son texte est juste. L'écran `/quality`, réservé aux administrateurs, vérifie que l'assistant *retrouve* toujours le bon passage parmi tous les documents. Un texte d'explication y rappelle à quoi sert ce contrôle et quand le lancer.
 
-1. **Ajoutez des questions de référence** dont vous connaissez la réponse : la question, le passage où elle se trouve et, si besoin, les mots attendus ou interdits. Elle peut viser un thème, comme un visiteur qui l'aurait choisi. Une question hors sujet vérifie que l'assistant sait dire qu'il ne sait pas. Les questions récentes des visiteurs peuvent être reprises, les réponses mal notées en premier.
+1. **Ajoutez des questions de référence** dont vous connaissez la réponse : la question, le passage où elle se trouve et, si besoin, les mots attendus ou interdits. Elle peut viser une catégorie, comme un visiteur qui l'aurait choisie. Une question hors sujet vérifie que l'assistant sait dire qu'il ne sait pas. Les questions des visiteurs peuvent être reprises : les 50 dernières s'affichent avec leurs avis, « Voir plus » montre les précédentes, et la liste se filtre par note et par date.
 2. **Lancez un contrôle.**
 3. **Lisez le rapport** : il explique chaque échec, propose une piste et compare avec le contrôle précédent de même nature.
 
@@ -272,20 +278,23 @@ L'interface s'affiche en anglais par défaut, quelle que soit la langue du navig
 
 Pour ajouter une langue : un fichier dans `web/src/locales`, puis une entrée dans `web/src/i18n.ts`, `web/src/App.vue`, `src/locales.ts`, `src/assistant.ts` et `config/assistant.json`.
 
+À côté des boutons de langue, un menu choisit le thème : « Système » (par défaut, celui de l'appareil), « Clair » ou « Sombre ». Ce choix est retenu dans le navigateur.
+
 ## API
 
 | Route | Rôle |
 | --- | --- |
 | `POST /api/questions` | `{ question, locale?, sessionId?, filters? }`, réponse en flux SSE : `sources`, `text` (répété), `replacement` éventuel, puis `done` ou `error` |
 | `POST /api/feedback` | `{ exchangeId, value: 1 ou -1, comment? }` |
-| `GET /api/info?locale=`, `GET /api/collections`, `GET /api/health` | Présentation de l'assistant, thèmes, état du serveur |
+| `GET /api/info?locale=`, `GET /api/collections`, `GET /api/health` | Présentation de l'assistant, catégories, état du serveur |
 | `/api/auth/*` | Session, connexion, déconnexion, mots de passe, Google et Microsoft |
 | `/api/users` | Comptes (administrateur) |
 | `/api/revisions` | Versions proposées : dépôt, modification, soumission, validation, refus |
-| `/api/documents` | Documents publiés, archivage |
+| `/api/documents` | Documents publiés, recherche dans tous les états, archivage, suppression |
+| `/api/collections/*` | Gestion des catégories |
 | `/api/quality` | Questions de référence, contrôles et rapports (administrateur) |
 
-`locale` vaut `en` (par défaut) ou `fr`. `filters` accepte `collection` (le thème), `tags`, `documentTypes` et `referenceDate`. Ce sont des critères de recherche, pas des droits d'accès : tout document approuvé est consultable par tous.
+`locale` vaut `en` (par défaut) ou `fr`. `filters` accepte `collection` (la catégorie), `tags`, `documentTypes` et `referenceDate`. Ce sont des critères de recherche, pas des droits d'accès : tout document approuvé est consultable par tous.
 
 ## Vérifier
 
@@ -301,7 +310,24 @@ Pour ajouter une langue : un fichier dans `web/src/locales`, puis une entrée da
 
 Le délai de lecture du relais doit rester supérieur à `CONVERSION_TIMEOUT_SECONDS` (60 secondes par défaut pour Nginx : `proxy_read_timeout`). Prévoyez 200 à 600 Mo de mémoire au total pour les deux processus de conversion, et jusqu'à 1 Go chacun pour un très gros document.
 
-Les questions sont conservées dans la table `exchanges` (les administrateurs voient les plus récentes sur l'écran de contrôle), les connexions (avec l'adresse IP des échecs) dans `events` : fixez une durée de conservation.
+### Données conservées
+
+- **Questions des visiteurs et réponses** (table `exchanges`) : supprimées automatiquement après `QUESTION_RETENTION_DAYS` jours, 90 par défaut ; `0` les conserve sans limite. La suppression passe tous les `QUESTION_CLEANUP_EVERY_DAYS` jours (1 par défaut) à `QUESTION_CLEANUP_TIME_UTC` (`01:00` par défaut, en temps universel), et à chaque démarrage du serveur, pour rattraper un passage manqué. Entre deux passages, une question peut rester un peu plus longtemps que la durée annoncée. La durée est affichée sous le champ de question. Une question reprise comme question de référence est une copie : elle reste jusqu'à ce qu'un administrateur la supprime.
+- **Historique** (table `events`) : actions des utilisateurs et connexions, avec l'adresse IP des échecs. Rien ne le supprime automatiquement.
+- **Journaux du serveur** : adresse IP et heure de chaque requête, sans le texte des questions. Leur durée dépend de votre hébergement.
+- **Sauvegardes de la base** : elles contiennent encore les questions supprimées depuis.
+- **Fournisseur d'IA** : il reçoit les questions et les extraits de documents, et applique ses propres règles de conservation.
+
+## Responsabilité et respect de la loi
+
+Ce logiciel est un outil. **L'entité qui l'installe et l'exploite (entreprise, administration, association ou particulier) est seule responsable de l'usage qu'elle en fait et du respect de la législation en vigueur dans chaque pays où elle l'utilise ou le propose.** Cela concerne notamment :
+
+- la protection des données personnelles, par exemple le RGPD dans l'Union européenne : information des visiteurs, durée de conservation, droits des personnes, contrat avec le fournisseur d'IA et transferts hors du pays ;
+- les règles sur l'intelligence artificielle, dont l'information des personnes qui dialoguent avec un système automatique ;
+- les droits d'auteur et la confidentialité des documents publiés ;
+- l'accessibilité, les mentions légales et les règles propres à votre secteur.
+
+Les réglages par défaut, dont les 90 jours de conservation et la phrase affichée aux visiteurs, sont un point de départ et ne garantissent pas la conformité. Les réponses de l'IA peuvent être fausses : vérifiez-les avant tout usage qui engage votre responsabilité. Cette note n'est pas un conseil juridique ; en cas de doute, consultez un professionnel du droit. Elle n'ajoute aucune restriction à la [licence](LICENSE).
 
 ## Licence
 

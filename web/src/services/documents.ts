@@ -1,9 +1,10 @@
 import en from '../locales/en.json'
 import { call, json } from './http.ts'
 
-export type RevisionStatus = keyof typeof en.status
+export const REVISION_STATUSES = ['draft', 'submitted', 'rejected', 'approved', 'superseded', 'archived'] as const
+export type RevisionStatus = typeof REVISION_STATUSES[number]
 export interface Alert { code: keyof typeof en.alerts; params: Record<string, string | number> }
-export interface RevisionEvent { at: string; action: keyof typeof en.events; userName: string | null; own: boolean }
+export interface RevisionEvent { at: string; action: keyof typeof en.events; userName: string | null; own: boolean; automatic: boolean }
 
 /** Champs de l'en-tête que l'on peut modifier. */
 export interface Meta {
@@ -39,27 +40,58 @@ export interface Revision extends RevisionSummary {
   rejectionReason: string | null
   events: RevisionEvent[]
 }
-export interface PublishedDocument { id: string; title: string; collection: string; status: 'approved' | 'archived'; updatedAt: string }
+export interface PublishedDocument {
+  id: string
+  title: string
+  collection: string
+  status: 'approved' | 'archived'
+  /** Versions déposées ici, brouillons compris. */
+  versionCount: number
+  updatedAt: string
+}
+
+export interface SearchFilters { q: string; status: RevisionStatus | null; category: string | null; page: number }
+/** Un document publié ou archivé, ou une version qui n'est pas celle publiée. */
+export interface SearchResult {
+  documentId: string
+  /** Version à ouvrir ; null si elle n'est pas accessible à cette personne. */
+  revisionId: string | null
+  title: string
+  source: string
+  collection: string
+  status: RevisionStatus
+  authorName: string | null
+  versionCount: number
+  updatedAt: string
+}
+export interface SearchPage { total: number; pageSize: number; items: SearchResult[] }
 
 export const fetchRevisions = async (): Promise<RevisionSummary[]> => (await call('/api/revisions')).json()
 export const fetchRevision = async (id: string): Promise<Revision> => (await call(`/api/revisions/${id}`)).json()
 export const fetchDocuments = async (): Promise<PublishedDocument[]> => (await call('/api/documents')).json()
 
-/** Avec `documentId`, le fichier devient une nouvelle version de ce document. */
-export async function uploadFile(file: File, documentId?: string): Promise<string> {
+export async function searchDocuments({ q, status, category, page }: SearchFilters, signal: AbortSignal): Promise<SearchPage> {
+  const query = new URLSearchParams({ q, page: String(page), ...(status && { status }), ...(category && { collection: category }) })
+  return (await call(`/api/documents/search?${query}`, { signal })).json()
+}
+
+/** Nouvelle version d'un document, dont elle garde la catégorie, ou nouveau document. */
+export type Destination = { documentId: string } | { collection: string }
+export async function uploadFile(file: File, destination: Destination): Promise<string> {
   const body = new FormData()
   body.append('file', file)
-  const query = documentId ? `?${new URLSearchParams({ documentId })}` : ''
-  return (await (await call(`/api/revisions${query}`, { method: 'POST', body })).json()).id
+  return (await (await call(`/api/revisions?${new URLSearchParams(destination)}`, { method: 'POST', body })).json()).id
 }
-/** Le serveur télécharge la page ; `documentId` a le même effet que pour un fichier. */
-export const importPage = async (url: string, documentId?: string): Promise<string> =>
-  (await (await call('/api/revisions/from-url', json({ url, documentId }))).json()).id
+/** Le serveur télécharge la page. */
+export const importPage = async (url: string, destination: Destination): Promise<string> =>
+  (await (await call('/api/revisions/from-url', json({ url, ...destination }))).json()).id
 export const copyDocument = async (documentId: string): Promise<string> =>
   (await (await call('/api/revisions/from-document', json({ documentId }))).json()).id
 export const archiveDocument = async (documentId: string, archived: boolean) => {
   await call('/api/documents/archive', json({ documentId, archived }))
 }
+/** Définitif : document, versions et fichiers d'origine. */
+export const deleteDocument = async (documentId: string) => { await call('/api/documents/delete', json({ documentId })) }
 
 const action = (name: string) => async (id: string, body: object) => { await call(`/api/revisions/${id}/${name}`, json(body)) }
 export const submitRevision = action('submit')

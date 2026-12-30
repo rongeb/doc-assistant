@@ -5,7 +5,7 @@ export interface Exchange {
   sessionId?: string
   locale: string
   question: string
-  /** Thème choisi par le visiteur. */
+  /** Catégorie choisie par le visiteur. */
   collection?: string
   chunkIds: string[]
   scores: unknown[]
@@ -36,4 +36,12 @@ export async function rateExchange(db: Pool, id: string, rating: 1 | -1, comment
     [rating, comment ?? null, id],
   )
   return rows.length > 0
+}
+
+/** Renvoie le nombre d'échanges supprimés. */
+export async function deleteOldExchanges(db: Pool, days: number): Promise<number> {
+  const { rows: [deleted] } = await db.query(
+    `WITH old AS (DELETE FROM exchanges WHERE created_at < now() - make_interval(days => $1::int) RETURNING 1)
+     SELECT count(*)::int AS count FROM old`, [days])
+  return deleted.count
 }

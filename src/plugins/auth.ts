@@ -2,14 +2,14 @@ import cookie from '@fastify/cookie'
 import createError from '@fastify/error'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import fp from 'fastify-plugin'
-import { findSessionUser, SESSION_HOURS, type Role, type User } from '../auth/users.ts'
+import { findSessionUser, SESSION_HOURS, type Role, type SessionUser } from '../auth/users.ts'
 
 const Unauthenticated = createError('UNAUTHENTICATED', 'Sign in required', 401)
 const Forbidden = createError('FORBIDDEN', 'Not allowed', 403)
 const BadOrigin = createError('BAD_ORIGIN', 'Request from another site', 403)
 
 declare module 'fastify' {
-  interface FastifyRequest { user: User | null }
+  interface FastifyRequest { user: SessionUser | null }
   interface FastifyInstance {
     /** À poser en onRequest : refuse toute écriture lancée depuis un autre site (CSRF). */
     checkOrigin: (req: FastifyRequest) => Promise<void>

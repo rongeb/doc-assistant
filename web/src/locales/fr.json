@@ -2,18 +2,35 @@
   "language": {
     "label": "Langue"
   },
+  "theme": {
+    "label": "Thème"
+  },
   "assistant": {
+    "retention": "Votre question est transmise à un service d'IA. Elle est conservée avec sa réponse pendant {n} jour, puis supprimée. | Votre question est transmise à un service d'IA. Elle est conservée avec sa réponse pendant {n} jours, puis supprimée.",
+    "retentionUnlimited": "Votre question est transmise à un service d'IA et conservée avec sa réponse.",
     "defaultName": "Assistant",
     "question": "Votre question",
     "send": "Envoyer",
     "sources": "Sources"
   },
-  "topics": {
-    "label": "Thème",
-    "all": "Tous les thèmes",
-    "unsorted": "Non classé",
-    "searched": "Recherche dans le thème : {topic}",
-    "hint": "Les visiteurs peuvent limiter leurs questions à un thème. Choisissez-en un, ou écrivez-en un nouveau."
+  "categories": {
+    "label": "Catégorie",
+    "all": "Toutes les catégories",
+    "general": "Général",
+    "searched": "Recherche dans la catégorie : {category}",
+    "title": "Catégories",
+    "description": "Les catégories rangent vos documents. Les visiteurs peuvent limiter leurs questions à l'une d'elles, dès que deux sont utilisées.",
+    "new": "Nouvelle catégorie",
+    "add": "Ajouter",
+    "count": "{n} document | {n} documents",
+    "default": "Toujours présente",
+    "rename": "Renommer",
+    "newName": "Nouveau nom de « {name} »",
+    "save": "Enregistrer",
+    "deleteTitle": "Supprimer la catégorie « {name} »",
+    "deleteHint": "Aucun document n'est supprimé : tous, brouillons compris, passent dans la catégorie choisie.",
+    "moveTo": "Ranger ses documents dans",
+    "confirmDelete": "Supprimer la catégorie"
   },
   "feedback": {
     "question": "Cette réponse vous a-t-elle aidé ?",
@@ -67,12 +84,15 @@
     "UNKNOWN_CHECK": "Ce contrôle est déjà terminé ou n'existe plus : rechargez la page.",
     "NO_REFERENCE_QUESTIONS": "Ajoutez d'abord une question de référence.",
     "TOO_MANY_REFERENCE_QUESTIONS": "La limite de 200 questions de référence est atteinte.",
-    "CHECK_RUNNING": "Un contrôle est déjà en cours. Attendez sa fin ou arrêtez-le."
+    "CHECK_RUNNING": "Un contrôle est déjà en cours. Attendez sa fin ou arrêtez-le.",
+    "COLLECTION_TAKEN": "Une autre catégorie porte déjà ce nom.",
+    "UNKNOWN_COLLECTION": "Cette catégorie n'existe plus : rechargez la page et choisissez-en une autre."
   },
   "nav": {
     "label": "Navigation principale",
     "assistant": "Assistant",
     "documents": "Documents",
+    "categories": "Catégories",
     "quality": "Qualité",
     "users": "Comptes",
     "account": "Mon compte",
@@ -115,7 +135,10 @@
     "title": "Mon compte",
     "changePassword": "Changer votre mot de passe",
     "changeHint": "Vos autres appareils seront déconnectés.",
-    "saved": "Mot de passe changé."
+    "saved": "Mot de passe changé.",
+    "approval": "Validation de mes documents",
+    "autoApprove": "Publier mes documents automatiquement",
+    "autoApproveHint": "Quand vous soumettez votre propre document et qu'aucune anomalie n'est détectée, il est publié aussitôt. Les dépôts des autres attendent toujours une validation."
   },
   "users": {
     "title": "Comptes",
@@ -143,14 +166,18 @@
   "upload": {
     "file": "Déposer un fichier",
     "formats": "Word, Excel, PDF ou HTML, 20 Mo maximum",
-    "send": "Déposer"
+    "send": "Déposer",
+    "tips": {
+      "subject": "Un sujet par document, avec des titres clairs.",
+      "scan": "Un PDF scanné ne contient pas de texte : préférez le fichier d'origine."
+    }
   },
   "documents": {
     "title": "Documents",
     "description": "Déposez un fichier ou importez une page web, vérifiez sa conversion, puis soumettez-le. Un administrateur le valide avant que l'assistant ne l'utilise.",
     "toReview": "À valider",
     "mine": "Mes dépôts",
-    "others": "Autres dépôts",
+    "history": "Brouillons et historique",
     "published": "Documents publiés",
     "none": "Rien pour l'instant.",
     "edit": "Modifier",
@@ -158,19 +185,20 @@
     "archive": "Archiver",
     "restore": "Rétablir",
     "replacing": "Le prochain fichier ou la prochaine page sera une nouvelle version de « {title} »",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "searchTitle": "Rechercher par titre",
+    "noMatch": "Aucun document ne correspond."
   },
   "status": {
     "draft": "Brouillon",
     "submitted": "En attente de validation",
     "rejected": "Refusé",
     "approved": "Publié",
-    "superseded": "Remplacé",
+    "superseded": "Ancienne version",
     "archived": "Archivé"
   },
   "fields": {
     "title": "Titre",
-    "collection": "Thème",
     "document_type": "Type de document",
     "doc_version": "Version",
     "effective_date": "Valable à partir du",
@@ -179,13 +207,14 @@
     "synonyms": "Synonymes",
     "related_references": "Sections liées",
     "public_url": "Adresse publique",
-    "listHint": "Séparés par des virgules"
+    "listHint": "Séparés par des virgules",
+    "typeHint": "Facultatif. Sert seulement aux programmes qui utilisent l'API."
   },
   "review": {
     "back": "Retour aux documents",
     "source": "Texte du fichier d'origine",
     "download": "Télécharger {name}",
-    "converted": "Document converti (Markdown)",
+    "converted": "Document converti",
     "alerts": "{n} point à vérifier | {n} points à vérifier",
     "noAlert": "Aucune anomalie détectée",
     "noAlertHint": "Une relecture reste utile.",
@@ -201,14 +230,24 @@
     "reject": "Refuser",
     "rejectedBy": "Refusé par {name}",
     "history": "Historique",
-    "selfApproved": "son propre dépôt"
+    "selfApproved": "son propre dépôt",
+    "downloadShort": "Télécharger",
+    "more": "Plus d'informations",
+    "view": "Affichage",
+    "views": {
+      "rendered": "Rendu",
+      "raw": "Brut"
+    },
+    "submitAndPublish": "Soumettre et publier",
+    "confirmReject": "Confirmer le refus"
   },
   "events": {
     "revision_created": "Dépôt",
     "revision_updated": "Modification",
     "revision_submitted": "Soumission",
     "revision_rejected": "Refus",
-    "revision_approved": "Validation et publication"
+    "revision_approved": "Validation et publication",
+    "automatic_approval": "Approbation automatique et publication"
   },
   "quality": {
     "title": "Contrôle qualité",
@@ -290,7 +329,7 @@
       "error": "Cette question n'a pas pu être contrôlée"
     },
     "hints": {
-      "gone": "Le document a été archivé, a expiré, a changé de thème, ou sa section a changé de numéro ou de titre. Si c'est voulu, modifiez la question de référence.",
+      "gone": "Le document a été archivé, a expiré, a changé de catégorie, ou sa section a changé de numéro ou de titre. Si c'est voulu, modifiez la question de référence.",
       "notFound": "Ajoutez au document, en synonymes, les mots employés dans la question, ou donnez à la section un titre plus clair.",
       "rankedTooLow": "Regardez les passages fournis : s'ils répètent la même règle, archivez le doublon. Sinon, ajoutez des synonymes au bon document.",
       "belowThreshold": "Ajoutez des synonymes au document, ou demandez de baisser le seuil de pertinence dans la configuration.",
@@ -323,8 +362,20 @@
     "save": "Enregistrer",
     "confirmDelete": "Supprimer cette question de référence ? Les rapports passés sont conservés.",
     "visitors": "Questions récentes de vos visiteurs",
-    "visitorsHint": "Les réponses mal notées sont en premier. Reprenez-les ici, sans information personnelle.",
-    "badlyRated": "Mal notée",
+    "visitorsHint": "Les plus récentes d'abord, sans vos questions de référence. Reprenez-les ici, sans information personnelle.",
+    "rating": "Note",
+    "ratings": {
+      "all": "Toutes",
+      "good": "Bien notées",
+      "bad": "Mal notées"
+    },
+    "from": "Du",
+    "to": "Au",
+    "goodRatings": "{n} avis positif | {n} avis positifs",
+    "badRatings": "{n} avis négatif | {n} avis négatifs",
+    "notRated": "Non notée",
+    "showMore": "Voir plus",
+    "noVisitorQuestion": "Aucune question à afficher.",
     "follow": "Reprendre",
     "history": "Contrôles précédents",
     "score": "{passed} sur {total}",
@@ -340,7 +391,88 @@
     "published": "Document publié",
     "publishedHint": "S'il est important, vérifiez que l'assistant retrouve toujours les bons passages.",
     "goCheck": "Ouvrir le contrôle qualité",
-    "topic": "Thème :",
-    "topicHint": "Comme un visiteur qui aurait choisi ce thème."
+    "category": "Catégorie :",
+    "categoryHint": "Comme un visiteur qui aurait choisi cette catégorie."
+  },
+  "deletion": {
+    "title": "Supprimer « {title} »",
+    "irreversible": "Cette suppression est définitive.",
+    "versions": "Le document est supprimé, avec sa version et le fichier d'origine. | Le document est supprimé, avec ses {n} versions et les fichiers d'origine.",
+    "document": "Le document est supprimé.",
+    "answers": "L'assistant cesse aussitôt de l'utiliser.",
+    "archiveInstead": "Pour le retirer sans le perdre, archivez-le : vous pourrez le rétablir.",
+    "confirm": "Supprimer définitivement"
+  },
+  "search": {
+    "title": "Rechercher un document",
+    "description": "Brouillons, documents à valider, publiés ou archivés, et anciennes versions.",
+    "query": "Titre ou nom du fichier",
+    "status": "État",
+    "allStatuses": "Tous les états",
+    "count": "{n} résultat | {n} résultats",
+    "results": "Résultats",
+    "open": "Ouvrir",
+    "pages": "Pages de résultats",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "page": "Page {page} sur {total}"
+  },
+  "guide": {
+    "title": "Guide de bonnes pratiques",
+    "description": "La qualité des réponses dépend surtout de vos documents. Voici ce qui compte, avec un exemple à chaque fois.",
+    "avoid": "À éviter",
+    "prefer": "À préférer",
+    "sections": {
+      "subject": {
+        "title": "Un sujet par document",
+        "text": "L'assistant cherche le passage qui répond à la question. Dans un document qui mélange tout, les passages se ressemblent et le bon se perd. Et quand une seule règle change, vous ne remplacez qu'un petit document.",
+        "avoid": "« Règlement général 2026 » : horaires, tarifs, prêts et recrutement dans un même fichier de 80 pages.",
+        "prefer": "« Horaires d'ouverture »\n« Tarifs et abonnements »\n« Règles de prêt »"
+      },
+      "size": {
+        "title": "Une taille raisonnable",
+        "text": "Jusqu'à une vingtaine de pages, un document se relit et se met à jour facilement. Au-delà d'une cinquantaine, découpez-le, par exemple par chapitre : la relecture devient longue, et des erreurs passent. L'assistant, lui, ne lit que les passages utiles. Inutile donc de découper à l'excès : si vous pouvez donner au document un titre précis, sa taille est sans doute bonne.",
+        "avoid": "Un manuel de 200 pages en un seul fichier.\nOu, à l'inverse, un fichier par paragraphe.",
+        "prefer": "Un document par chapitre :\n« Inscriptions », 8 pages\n« Règles de prêt », 12 pages"
+      },
+      "headings": {
+        "title": "Des titres clairs",
+        "text": "Le document est découpé à chaque titre, et le titre accompagne le passage. Dans Word, utilisez les styles « Titre 1 » à « Titre 4 » : un simple texte en gras n'est pas un titre. Dans le texte converti, ils apparaissent avec ##, ### ou ####.",
+        "avoid": "3. Dispositions diverses\nVoir ci-dessus.",
+        "prefer": "Prolonger un prêt\nUn prêt peut être prolongé une fois, de 14 jours."
+      },
+      "tables": {
+        "title": "Des tableaux simples",
+        "text": "La première ligne doit nommer les colonnes : elle est répétée quand un grand tableau est découpé. Évitez les cellules fusionnées. Dans Excel, chaque feuille devient une section qui porte son nom.",
+        "avoid": "Une feuille « Feuil1 » qui commence par un logo et deux lignes vides, avec des cellules fusionnées.",
+        "prefer": "Une feuille « Tarifs », dont la première ligne est :\nPublic, Durée, Prix"
+      },
+      "scans": {
+        "title": "Pas de document scanné",
+        "text": "Un PDF scanné est une photo : il ne contient aucun texte, et il sera refusé. Un PDF bien lisible perd aussi ses titres et ses tableaux à la conversion. Le fichier d'origine donne presque toujours un meilleur résultat.",
+        "avoid": "Le règlement imprimé, signé, puis scanné.",
+        "prefer": "Le fichier Word d'origine, ou la page web. À défaut, un logiciel de reconnaissance de texte (OCR), suivi d'une relecture attentive."
+      },
+      "dates": {
+        "title": "Des dates de validité",
+        "text": "Dans « Plus d'informations », indiquez à partir de quand et jusqu'à quand le document est valable. L'assistant ne l'utilise pas en dehors de ces dates : vous pouvez préparer un changement à l'avance.",
+        "avoid": "Un tarif 2026 que l'on pense à archiver en mars 2027.",
+        "prefer": "Tarifs 2026 : valable jusqu'au 31/12/2026.\nTarifs 2027 : valable à partir du 01/01/2027."
+      },
+      "synonyms": {
+        "title": "Les mots de vos visiteurs",
+        "text": "Vos visiteurs n'emploient pas toujours les mots du document. Ajoutez les leurs dans le champ « Synonymes » : ils aident à trouver le passage, et n'apparaissent pas dans la réponse.",
+        "avoid": "Un document qui ne parle que de « prorogation », sans synonyme.",
+        "prefer": "Synonymes : prolonger, renouveler, garder plus longtemps"
+      },
+      "personal": {
+        "title": "Aucune donnée personnelle",
+        "text": "L'assistant est ouvert aux visiteurs : tout ce qui est publié peut être cité dans une réponse. Le texte est aussi envoyé au service d'IA choisi par votre organisation.",
+        "avoid": "« Contactez Camille Martin au 06 00 00 00 00. »",
+        "prefer": "« Contactez l'accueil, aux heures d'ouverture. »"
+      }
+    },
+    "after": "Après le dépôt",
+    "afterText": "Comparez le texte d'origine et le document converti, surtout les montants, les délais et les tableaux. Les points à vérifier sont signalés en haut de la page ; ils n'indiquent pas tout."
   }
 }

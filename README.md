@@ -15,18 +15,18 @@ A self-hosted assistant that answers questions from **your own documents** and c
 
 ## Why this one?
 
-Most document chatbots index whatever you give them. Here, **nothing is used in an answer until a person has approved it**.
+Most document chatbots index whatever you give them. Here, **nothing is used in an answer until an administrator has approved it**.
 
 - **Reviewed content.** Each file is converted to Markdown and shown next to its original text. Alerts point out amounts and durations that changed during conversion, missing headings and broken tables.
 - **Cited answers.** The assistant is told to answer only from approved excerpts and to cite each statement. If it cites a source that does not exist, the answer is replaced with a cautious message.
 - **Hybrid search.** Meaning (pgvector) and keywords (PostgreSQL full-text search) are combined, with an optional reranker.
-- **Topics.** Sort documents by topic, for example Java and TypeScript, and let visitors limit their question to one of them.
+- **Categories.** Sort documents by category, for example Java and TypeScript, and let visitors limit their question to one of them.
 - **Versions and dates.** A document can have a start and an end date; outside them, it is ignored. A published document stays online while its next version is being reviewed.
-- **Quality check.** Administrators keep a list of questions whose answer they know, and check at any time that the assistant still finds the right passages. The report explains each failure and suggests a fix.
+- **Quality check.** Administrators keep a list of questions whose answer they know, and check at any time that the assistant still finds the right passages. The report explains each failure and suggests a fix. Visitors' questions are listed with their ratings, and can be filtered by rating and date.
 - **Accounts and roles.** Contributors propose documents, administrators approve them. Sign-in by email and password, with Google and Microsoft as options.
-- **Adaptable.** Name, scope, instructions, suggested questions and disclaimer are all in one JSON file. The interface comes in English and French, and works on mobile.
+- **Adaptable.** Name, scope, instructions, suggested questions and disclaimer are all in one JSON file. The interface comes in English and French, with a light and a dark theme, and works on mobile.
 
-![Reviewing a document: original text on the left, converted Markdown and its details on the right](docs/images/review.png)
+![Reviewing a document: original text on the left, converted document on the right](docs/images/review.png)
 
 *Screenshots use demo data and a simulated AI model.*
 
@@ -172,15 +172,22 @@ With PostgreSQL running, all you need is `npm run dev:server` and `npm run dev:w
 | Sign-in is refused although the password is right | The browser address must be exactly `PUBLIC_URL`: `localhost`, not `127.0.0.1`, with the same port. |
 | `EADDRINUSE` when the server starts | Port 3000 is taken. Set `PORT=3001`, for example, in `.env` and tell the interface: `API_URL=http://127.0.0.1:3001 npm run dev:web` (PowerShell: `$env:API_URL="http://127.0.0.1:3001"; npm run dev:web`). |
 
-## Sorting by topic
+## Managing documents
 
-The "Topic" field of the review page sorts a document, for example under `Java` or `TypeScript`. As soon as published documents cover two topics, a menu appears above the question: the search is then limited to the chosen topic, or covers all of them by default. The choice is remembered in the browser.
+The `/documents` page has three tabs: to review, published, and drafts and history. "Find a document" searches every status by title or file name, and "Best practices guide" explains, with examples, what makes a document easy to use.
 
-- A document has one topic. Put a guide shared by several in a topic of its own, for example `General`.
-- Case does not matter: `java` and `Java` are the same topic. A document nobody has sorted appears under "Unsorted".
-- To change the topic of a published document, create a new version, as for any other change.
-- A section listed under "Related sections" is added to the answer even if it belongs to another topic.
-- A topic is a search filter, not an access right: every visitor sees every topic.
+- **Archive** takes a document out of the answers; it can be restored. **Delete** is permanent: the document, all its versions and the original files. The history keeps who deleted what.
+- **Automatic approval** is off by default. Each administrator can turn it on under "My account": their own uploads are then published as soon as they submit them, provided no alert was raised. Uploads by others always wait for an administrator.
+
+### Categories
+
+Administrators manage the list on the `/categories` page. A document goes to "General" unless another category is chosen when uploading or reviewing it. As soon as published documents cover two categories, a menu appears above the question: the search is then limited to the chosen one, or covers all of them by default.
+
+- Renaming applies at once to all documents, with no new approval and no AI cost. Deleting a category first moves its documents to another one, which is also how to merge duplicates.
+- "General" always exists; it is stored as `general`. Case does not matter: `java` and `Java` are the same category.
+- To change the category of one published document, create a new version, as for any other change.
+- A section listed under "Related sections" is added to the answer even if it belongs to another category.
+- A category is a search filter, not an access right: every visitor sees every category.
 
 ## Checking quality
 
@@ -193,7 +200,7 @@ Approving a document confirms that its text is right. The `/quality` page, for a
 
 Checks run in the background, one at a time, on up to 200 reference questions. The last 50 reports are kept.
 
-**Updating from an earlier version?** Run `npm run db:init` again to create the new tables and columns; existing data is kept.
+**Updating from an earlier version?** Run `npm run db:init` again to create the new tables and columns; existing data is kept. Topics typed in earlier versions become categories.
 
 ## Configuration
 
@@ -208,6 +215,8 @@ Checks run in the background, one at a time, on up to 200 reference questions. T
 | `GOOGLE_LOGIN`, `MICROSOFT_LOGIN` | Set to `true` to offer these sign-in options; each needs a client ID and secret |
 | `SMTP_URL`, `MAIL_FROM` | Send invitations and password links by email; otherwise, administrators pass the links on themselves |
 | `CONVERSION_TIMEOUT_SECONDS` | Longest time allowed to convert or split one document; 30 by default |
+| `QUESTION_RETENTION_DAYS` | Visitors' questions and answers are deleted after this many days; 90 by default, `0` to keep them |
+| `QUESTION_CLEANUP_EVERY_DAYS`, `QUESTION_CLEANUP_TIME_UTC` | When this deletion runs: every day at `01:00` UTC by default. It also runs each time the server starts, to catch up |
 | `RERANK_URL`, `RERANK_MODEL`, `RERANK_API_KEY` | Optional reranker |
 
 For Google or Microsoft, register this callback address with the provider: `<PUBLIC_URL>/api/auth/oidc/google/callback` or `<PUBLIC_URL>/api/auth/oidc/microsoft/callback`.
@@ -229,8 +238,20 @@ Before you go live, keep in mind:
 
 - **Approved documents are public.** Anyone who can reach the site can ask questions, without an account. Search filters are not access rights.
 - **Text leaves your server.** Questions, document text and excerpts are sent to the AI provider you configure.
-- **Questions are stored** in the database and administrators can see recent ones on the quality page, as are the IP addresses of failed sign-ins. Decide how long to keep them.
+- **Questions are stored** with their answers, and administrators can see them on the quality page. They are deleted after `QUESTION_RETENTION_DAYS` days (90 by default), and visitors are told so below the question field. A question reused as a reference question is a copy and stays until an administrator deletes it.
+- **Other traces have no automatic deletion:** the `events` table (user actions and sign-ins, with the IP address of failed ones), server logs and database backups.
 - Password sign-in has no second factor.
+
+## Legal responsibility
+
+This software is a tool. **Whoever installs and runs it (company, public body, association or individual) is solely responsible for how it is used and for complying with the laws in force in every country where it is used or offered.** This includes in particular:
+
+- personal data protection, such as the GDPR in the European Union: informing visitors, retention periods, people's rights, the contract with the AI provider and transfers abroad;
+- rules on artificial intelligence, including telling people that they are talking to an automated system;
+- copyright and confidentiality of the documents you publish;
+- accessibility, legal notices and the rules of your sector.
+
+The default settings, including the 90-day retention and the notice shown to visitors, are a starting point and do not guarantee compliance. AI answers can be wrong: check them before relying on them. This note is not legal advice; when in doubt, consult a legal professional. It adds no restriction to the [license](LICENSE).
 
 ## Known limits
 

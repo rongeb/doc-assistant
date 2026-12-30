@@ -8,10 +8,10 @@ import AnswerFeedback from '../src/components/AnswerFeedback.vue'
 import ErrorAlert from '../src/components/ErrorAlert.vue'
 import InvitationNotice from '../src/components/InvitationNotice.vue'
 import LanguageSwitcher from '../src/components/LanguageSwitcher.vue'
+import MarkdownView from '../src/components/MarkdownView.vue'
 import PageImportForm from '../src/components/PageImportForm.vue'
 import PasswordField from '../src/components/PasswordField.vue'
 import ProviderButtons from '../src/components/ProviderButtons.vue'
-import PublishedList from '../src/components/PublishedList.vue'
 import QuestionForm from '../src/components/QuestionForm.vue'
 import ReviewDecision from '../src/components/ReviewDecision.vue'
 import RevisionEditor from '../src/components/RevisionEditor.vue'
@@ -120,21 +120,28 @@ describe('relecture des documents', () => {
       expect(emitted('approve')).toHaveLength(1)
     })
 
-    it('un refus demande un motif, et des espaces n\'en sont pas un', async () => {
-      const { wrapper, button, field, emitted } = decision()
-      expect(disabled(button(t('review.reject')))).toBe(true)
+    it('le motif n\'apparaît que si l\'on refuse ; des espaces n\'en sont pas un', async () => {
+      const { wrapper, button, field, emitted, text } = decision()
+      expect(text()).not.toContain(t('review.reason'))
+      await button(t('review.reject')).trigger('click')
+      expect(disabled(button(t('review.confirmReject')))).toBe(true)
       await field(t('review.reason')).setValue('   ')
-      expect(disabled(button(t('review.reject')))).toBe(true)
+      expect(disabled(button(t('review.confirmReject')))).toBe(true)
       await field(t('review.reason')).setValue('  Wrong amount ')
-      expect(disabled(button(t('review.reject')))).toBe(false)
       await wrapper.get('form').trigger('submit')
       expect(emitted('reject')).toEqual([['Wrong amount']])
     })
 
+    it('renoncer au refus ramène les deux décisions', async () => {
+      const { button, hasButton } = decision()
+      await button(t('review.reject')).trigger('click')
+      expect(hasButton(t('review.approve'))).toBe(false)
+      await button(t('documents.cancel')).trigger('click')
+      expect(hasButton(t('review.approve'))).toBe(true)
+    })
+
     it('bloque les deux décisions pendant l\'envoi', async () => {
-      const { wrapper, button, field } = decision()
-      await field(t('review.reason')).setValue('Wrong amount')
-      await wrapper.setProps({ pending: true })
+      const { button } = decision({ pending: true })
       expect(disabled(button(t('review.approve')))).toBe(true)
       expect(disabled(button(t('review.reject')))).toBe(true)
     })
@@ -150,16 +157,19 @@ describe('relecture des documents', () => {
       id: 'r1', markdown: '## Rates', lockVersion: 1,
       meta: { title: 'Rates', collection: 'c', document_type: 'd', tags: ['room', 'price'], synonyms: [], related_references: [], doc_version: null },
     }
-    const editor = (props = {}) => render(RevisionEditor, { revision, topics: [], editable: true, pending: false, ...props })
+    const editor = (props = {}) => {
+      const view = render(RevisionEditor, { revision: { ...revision, sourceText: null }, categories: [], editable: true, publishes: false, pending: false, ...props })
+      return { ...view, markdown: () => view.wrapper.get(`textarea[aria-label="${t('review.converted')}"]`) }
+    }
 
     it('nettoie les listes et n\'envoie pas les champs vides', async () => {
-      const { field, button, emitted } = editor()
+      const { field, button, emitted, markdown: converted } = editor()
       expect((field(t('fields.tags')).element as HTMLInputElement).value).toBe('room, price')
       await field(t('fields.title')).setValue(' Rates 2026 ')
       await field(t('fields.tags')).setValue('room, , hall ,')
       await field(t('fields.doc_version')).setValue('  ')
       await field(t('fields.effective_date')).setValue('2026-01-01')
-      await field(t('review.converted')).setValue('## New rates')
+      await converted().setValue('## New rates')
       await button(t('review.save')).trigger('click')
       const [meta, markdown] = emitted('save')[0] as [Record<string, unknown>, string]
       expect(markdown).toBe('## New rates')
@@ -169,19 +179,77 @@ describe('relecture des documents', () => {
     })
 
     it('soumettre envoie ce qui est à l\'écran, sans toucher à la version d\'origine', async () => {
-      const { wrapper, field, emitted } = editor()
-      await field(t('review.converted')).setValue('## Changed')
+      const { wrapper, markdown, emitted } = editor()
+      await markdown().setValue('## Changed')
       await wrapper.get('form').trigger('submit')
       expect(emitted('submit')[0]![1]).toBe('## Changed')
       expect(emitted('save')).toEqual([])
       expect(revision.markdown).toBe('## Rates')
     })
 
-    it('une version figée se lit sans pouvoir être modifiée', () => {
-      const { field, hasButton } = editor({ editable: false })
+    it('une version figée se lit sans pouvoir être modifiée', async () => {
+      const { field, button, hasButton, markdown } = editor({ editable: false })
       expect(field(t('fields.title')).attributes('readonly')).toBeDefined()
-      expect(field(t('review.converted')).attributes('readonly')).toBeDefined()
+      expect(field(t('categories.label')).attributes('readonly')).toBeDefined()
+      await button(t('review.views.raw')).trigger('click')
+      expect(markdown().attributes('readonly')).toBeDefined()
       for (const name of ['submit', 'save', 'delete'] as const) expect(hasButton(t(`review.${name}`)), name).toBe(false)
+    })
+
+    it('le type de document est facultatif', async () => {
+      const { field, button, emitted } = editor({ revision: { ...revision, sourceText: null, meta: { ...revision.meta, document_type: 'uncategorized' } } })
+      expect((field(t('fields.document_type')).element as HTMLInputElement).value).toBe('')
+      await button(t('review.save')).trigger('click')
+      expect(emitted('save')[0]![0]).toMatchObject({ document_type: 'uncategorized' })
+    })
+
+    it('un champ replié qui bloque l\'envoi se déplie', async () => {
+      const { wrapper, field } = editor()
+      expect(wrapper.get('details').attributes('open')).toBeUndefined()
+      await field(t('fields.public_url')).trigger('invalid')
+      expect(wrapper.get('details').attributes('open')).toBeDefined()
+    })
+
+    it('affiche le rendu à la demande, avec ce qui vient d\'être corrigé', async () => {
+      const { wrapper, button, markdown } = editor()
+      await markdown().setValue('## Corrected')
+      await button(t('review.views.rendered')).trigger('click')
+      expect(button(t('review.views.rendered')).attributes('aria-pressed')).toBe('true')
+      expect(wrapper.get('[role=region] h4').text()).toBe('Corrected')
+      await button(t('review.views.raw')).trigger('click')
+      expect((markdown().element as HTMLTextAreaElement).value).toBe('## Corrected')
+    })
+
+    it('annonce quand soumettre publiera aussitôt', () => {
+      expect(editor({ publishes: true }).hasButton(t('review.submitAndPublish'))).toBe(true)
+    })
+  })
+
+  describe('MarkdownView', () => {
+    const view = (markdown: string) => render(MarkdownView, { markdown }).wrapper
+
+    it('met en forme titres, listes, tableaux et code', () => {
+      const wrapper = view('# Rates\n\n- one\n- **two**\n\n| A | B |\n|---|--:|\n| 1 | `2` |\n\n> note\n\n    code')
+      expect(wrapper.get('h3').text(), 'sous les titres de la page').toBe('Rates')
+      expect(wrapper.findAll('li').map((li) => li.text())).toEqual(['one', 'two'])
+      expect(wrapper.get('li strong').text()).toBe('two')
+      expect(wrapper.findAll('th, td').map((c) => c.text())).toEqual(['A', 'B', '1', '2'])
+      expect(wrapper.findAll('td')[1]!.attributes('style')).toContain('right')
+      expect([wrapper.get('blockquote').text(), wrapper.get('pre').text()]).toEqual(['note', 'code'])
+    })
+
+    it('n\'exécute rien de ce que contient le document', () => {
+      const wrapper = view('<img src=x onerror=alert(1)> <script>alert(1)</script>\n\n<iframe src="https://x.test"></iframe>\n\n![photo](https://x.test/pixel.png)')
+      expect(wrapper.find('img, script, iframe').exists()).toBe(false)
+      expect(wrapper.text()).toContain('<img src=x onerror=alert(1)>')
+      expect(wrapper.text()).toContain('[photo]')
+    })
+
+    it('seuls les liens web et e-mail s\'ouvrent, dans un nouvel onglet', () => {
+      const wrapper = view('[a](https://x.test) [b](javascript:alert(1)) [c](//evil.test) [d](/users) [e](data:text/html,x) [f](mailto:a@x.test)')
+      expect(wrapper.findAll('a').map((a) => a.attributes('href'))).toEqual(['https://x.test', 'mailto:a@x.test'])
+      expect(wrapper.get('a').attributes()).toMatchObject({ target: '_blank', rel: 'noopener noreferrer nofollow' })
+      expect(wrapper.text()).toContain('c')
     })
   })
 
@@ -198,50 +266,29 @@ describe('relecture des documents', () => {
   })
 
   it('RevisionHistory signale une validation par l\'auteur lui-même', () => {
-    const event = { at: '2026-03-05T12:00:00Z', action: 'revision_approved', userName: 'Camille', own: false }
+    const event = { at: '2026-03-05T12:00:00Z', action: 'revision_approved', userName: 'Camille', own: false, automatic: false }
     expect(render(RevisionHistory, { events: [event] }).text()).not.toContain(t('review.selfApproved'))
     const own = render(RevisionHistory, { events: [{ ...event, own: true }] }).text()
     expect(own).toContain(`${t('events.revision_approved')}, Camille`)
     expect(own).toContain(t('review.selfApproved'))
+    expect(render(RevisionHistory, { events: [{ ...event, automatic: true }] }).text()).toContain(t('events.automatic_approval'))
   })
 
   it('RevisionList mène à chaque version et montre son état', () => {
     const revision = { id: 'r1', title: 'Rates', status: 'submitted', alertCount: 2, authorName: 'Camille', updatedAt: '2026-03-05T12:00:00Z' }
-    const { wrapper, text } = render(RevisionList, { title: 'To review', revisions: [revision] })
+    const { wrapper, text } = render(RevisionList, { label: 'To review', revisions: [revision] })
     expect(wrapper.get('a').attributes('href')).toBe('/documents/r1')
     expect(text()).toContain(t('status.submitted'))
     expect(text()).toContain(t('review.alerts', 2))
-    expect(render(RevisionList, { title: 'To review', revisions: [] }).text()).toContain(t('documents.none'))
+    expect(render(RevisionList, { label: 'To review', revisions: [] }).text()).toContain(t('documents.none'))
   })
 })
 
 describe('documents', () => {
-  describe('PublishedList', () => {
-    const approved = { id: 'a', title: 'Rates', collection: 'c', status: 'approved', updatedAt: '' }
-    const archived = { ...approved, id: 'b', title: 'Old rates', status: 'archived' }
-    const list = (documents: unknown[], props = {}) => render(PublishedList, { documents, canArchive: true, pending: false, ...props })
-
-    it('archive un document en service, rétablit un document archivé', async () => {
-      const first = list([approved])
-      await first.button(t('documents.archive')).trigger('click')
-      expect(first.emitted('archive')).toEqual([[approved, true]])
-      const second = list([archived])
-      await second.button(t('documents.restore')).trigger('click')
-      expect(second.emitted('archive')).toEqual([[archived, false]])
-    })
-
-    it('un contributeur peut proposer une version, pas archiver', async () => {
-      const { button, hasButton, emitted } = list([approved], { canArchive: false })
-      expect(hasButton(t('documents.archive'))).toBe(false)
-      await button(t('documents.edit')).trigger('click')
-      await button(t('documents.replace')).trigger('click')
-      expect(emitted('edit')).toEqual([[approved]])
-      expect(emitted('replace')).toEqual([[approved]])
-    })
-  })
-
   it('UploadForm n\'envoie qu\'une fois un fichier choisi', async () => {
-    const { wrapper, button, emitted } = render(UploadForm, { pending: false })
+    const { wrapper, button, emitted, text } = render(UploadForm, { pending: false })
+    expect(text()).toContain(t('upload.tips.subject'))
+    expect(text()).toContain(t('upload.tips.scan'))
     expect(disabled(button(t('upload.send')))).toBe(true)
     await wrapper.get('form').trigger('submit')
     expect(emitted('upload')).toEqual([])
@@ -413,12 +460,30 @@ describe('en-tête et langue', () => {
 
     it.each([
       [null, ['nav.signIn'], ['nav.documents', 'nav.users', 'nav.signOut']],
-      ['contributor', ['nav.documents', 'nav.account', 'nav.signOut'], ['nav.users', 'nav.signIn']],
-      ['admin', ['nav.documents', 'nav.users', 'nav.signOut'], ['nav.signIn']],
+      ['contributor', ['nav.documents', 'nav.account', 'nav.signOut'], ['nav.users', 'nav.categories', 'nav.signIn']],
+      ['admin', ['nav.documents', 'nav.categories', 'nav.users', 'nav.signOut'], ['nav.signIn']],
     ] as const)('menu pour %s', async (role, shown, hidden) => {
       const { hasButton } = await header(role)
       for (const key of shown) expect(hasButton(t(key)), key).toBe(true)
       for (const key of hidden) expect(hasButton(t(key)), key).toBe(false)
+    })
+
+    it('le thème se choisit, est retenu, et « System » suit de nouveau l\'appareil', async () => {
+      const { wrapper } = await header(null)
+      const pick = async (name: string) => {
+        await wrapper.get(`[aria-label="${t('theme.label')}"]`).trigger('click')
+        await flushPromises()
+        const option = [...document.querySelectorAll<HTMLElement>('[role=option]')].find((o) => o.textContent!.trim() === name)!
+        option.click()
+        await flushPromises()
+      }
+      const dark = () => document.documentElement.classList.contains('dark')
+      expect(dark()).toBe(false)
+      await pick('Dark')
+      expect(dark()).toBe(true)
+      expect(localStorage.getItem('vueuse-color-scheme')).toBe('dark')
+      await pick('System')
+      expect(dark()).toBe(false)
     })
 
     it('se déconnecter ramène le menu du visiteur', async () => {

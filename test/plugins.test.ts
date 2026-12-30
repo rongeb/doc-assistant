@@ -16,6 +16,23 @@ describe('configuration', () => {
     for (const value of ['0', '601', '-5', '1.5', 'longtemps']) assert.throws(() => timeout(value), /CONVERSION_TIMEOUT_SECONDS/, value)
   })
 
+  it('conservation des questions : 90 jours par défaut, 0 pour toujours, jamais par oubli', () => {
+    const days = (value?: string) => loadConfig({ ...env, ...(value !== undefined && { QUESTION_RETENTION_DAYS: value }) }).QUESTION_RETENTION_DAYS
+    assert.deepEqual([days(), days('30'), days('0')], [90, 30, 0])
+    for (const value of ['', '-1', '1.5', '3651', 'toujours']) assert.throws(() => days(value), /QUESTION_RETENTION_DAYS/, value)
+  })
+
+  it('suppression des questions : chaque jour à 01:00 UTC par défaut', () => {
+    const read = (values = {}) => {
+      const { QUESTION_CLEANUP_EVERY_DAYS: every, QUESTION_CLEANUP_TIME_UTC: time } = loadConfig({ ...env, ...values })
+      return [every, time]
+    }
+    assert.deepEqual(read(), [1, '01:00'])
+    assert.deepEqual(read({ QUESTION_CLEANUP_EVERY_DAYS: '7', QUESTION_CLEANUP_TIME_UTC: '23:59' }), [7, '23:59'])
+    for (const value of ['0', '32', '1.5', '']) assert.throws(() => read({ QUESTION_CLEANUP_EVERY_DAYS: value }), /QUESTION_CLEANUP_EVERY_DAYS/, value)
+    for (const value of ['1:00', '24:00', '01:60', '1h', '']) assert.throws(() => read({ QUESTION_CLEANUP_TIME_UTC: value }), /QUESTION_CLEANUP_TIME_UTC/, value)
+  })
+
   it('refuse de démarrer sans les réglages indispensables', () => {
     for (const name of ['DATABASE_URL', 'OPENAI_API_KEY', 'LLM_MODEL', 'EMBEDDING_MODEL']) {
       assert.throws(() => loadConfig({ ...env, [name]: undefined }), new RegExp(name))

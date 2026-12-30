@@ -11,7 +11,7 @@ import { createDatabase } from '../test/helpers/database.ts'
 import { DIMENSIONS, fakeServices } from '../test/helpers/services.ts'
 import { createUser } from '../test/helpers/app.ts'
 import { createFakeProvider } from '../test/helpers/oidc.ts'
-import { ADMIN, CONTRIBUTOR, FRONT, PAGE_URL, PROVIDER_PORT, QUESTIONS } from './scenarios.ts'
+import { ADMIN, AUTO_ADMIN, CONTRIBUTOR, FRONT, PAGE_URL, PROVIDER_PORT, QUESTIONS } from './scenarios.ts'
 
 const config = loadConfig({
   PORT: process.env.PORT, PUBLIC_URL: FRONT, PWNED_PASSWORDS_CHECK: false,
@@ -39,6 +39,7 @@ const { db } = await createDatabase(DIMENSIONS)
 await indexDocument(db, services.embeddings, readDocument(await readFile('corpus/example/library-rules.md', 'utf8')))
 
 await createUser(db, ADMIN, 'admin')
+await createUser(db, AUTO_ADMIN, 'admin')
 await createUser(db, CONTRIBUTOR)
 // Contrôle qualité : une question suivie et deux anciens rapports, le premier avec des échecs
 await db.query(`INSERT INTO reference_questions (locale, question, expected_passages) VALUES ('en', 'How long can I keep a film?', '{example/library-rules#2.1}')`)
@@ -57,4 +58,7 @@ async function fetchPage(url: string) {
 }
 
 const app = await createApp({ config, assistant, db, services, fetchPage, providers: { google: provider.settings } })
+// La première publication de chaque processus charge l'outil de découpage : plusieurs secondes sur une machine occupée
+await app.processor.warmUp()
+await Promise.all([1, 2].map(() => app.processor.chunk('## Essai\n\nTexte.', { title: 'Essai' })))
 await app.listen({ port: config.PORT, host: '127.0.0.1' })

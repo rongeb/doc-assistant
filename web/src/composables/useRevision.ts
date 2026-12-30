@@ -20,10 +20,11 @@ export function useRevision(id: string) {
     revision: readonly(revision) as Readonly<typeof revision>, pending, errorCode,
     save: (meta: api.Meta, markdown: string) => act(() => store(meta, markdown)),
     /** Enregistre d'abord : on soumet toujours ce qui est à l'écran. */
-    submit: (meta: api.Meta, markdown: string) => act(async () => {
+    submit: (meta: api.Meta, markdown: string) => run(async () => {
       await store(meta, markdown)
       await reload()
-      await api.submitRevision(id, lock())
+      // Relu même après un échec : le document peut être soumis sans avoir pu être publié
+      try { await api.submitRevision(id, lock()) } finally { await reload() }
     }),
     approve: () => act(() => api.approveRevision(id, { ...lock(), acceptAlerts: revision.value!.alerts.length > 0 })),
     reject: (reason: string) => act(() => api.rejectRevision(id, { ...lock(), reason })),

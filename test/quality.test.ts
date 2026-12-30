@@ -91,12 +91,12 @@ describe('contrôle d\'une question', () => {
     }
   })
 
-  it('un thème limite la recherche ; un passage passé dans un autre thème n\'y est plus', async () => {
+  it('une catégorie limite la recherche ; un passage passé dans une autre catégorie n\'y est plus', async () => {
     await add({ id: 'snakes', title: 'Serpents', collection: 'Savane' }, '## 1 Serpents\n\nLes serpents ont froid.')
     const fields = { question: 'Serpents ?', expectedPassages: ['snakes#1'] }
     const result = await evaluate({ ...fields, collection: 'savane' }, 'search')
     assert.deepEqual([result.problems, result.collection, result.provided.map((p) => p.key)], [[], 'savane', ['snakes#1']])
-    assert.deepEqual(await problems({ ...fields, collection: 'example' }, 'search'), ['gone'])
+    assert.deepEqual(await problems({ ...fields, collection: 'general' }, 'search'), ['gone'])
   })
 
   it('une section liée, jointe à la réponse, compte comme fournie', async () => {
@@ -165,6 +165,7 @@ describe('écran de contrôle', () => {
     const id = await create({ mustContain: ['21 jours'] })
     const list = async () => (await admin.send('GET', '/api/quality/questions')).json()
     assert.deepEqual(await list(), [{ id, ...fields, mustContain: ['21 jours'] }])
+    await admin.send('POST', '/api/collections', { name: 'Java' })
     assert.equal((await admin.send('PUT', `/api/quality/questions/${id}`, { ...fields, collection: 'Java', expectedPassages: [] })).statusCode, 204)
     assert.deepEqual([(await list())[0].expectedPassages, (await list())[0].collection], [[], 'Java'])
     assert.equal((await admin.send('PUT', `/api/quality/questions/${id}`, { ...fields, collection: '' })).statusCode, 204)
@@ -185,25 +186,61 @@ describe('écran de contrôle', () => {
     const passages = (await admin.send('GET', '/api/quality/passages')).json() as { key: string; documentId: string; heading: string; collection: string }[]
     assert.deepEqual(passages.filter((p) => p.documentId === RULES).map((p) => p.key.split('#')[1]), ['1', '2.1', '2.2', '2.3', '3'])
     assert.equal(passages.find((p) => p.key === LOAN)!.heading, '2 Emprunter > 2.1 Durée du prêt')
-    assert.equal(passages.find((p) => p.key === 'animals#Zèbres')!.collection, 'example')
+    assert.equal(passages.find((p) => p.key === 'animals#Zèbres')!.collection, 'general')
     assert.ok(!passages.some((p) => p.documentId === 'closed'), 'pas les documents archivés')
   })
 
-  it('propose les questions des visiteurs, les mal notées d\'abord, sans celles déjà suivies', async () => {
-    const ask = (question: string, rating: number | null, collection: string | null = null) => db.query(
-      `INSERT INTO exchanges (id, locale, question, chunk_ids, answer, prompt_version, llm_model, embedding_model, latency_ms, rating, collection)
-       VALUES (gen_random_uuid(), 'fr', $1, '{}', 'x', 'x', 'x', 'x', 1, $2, $3)`, [question, rating, collection])
-    for (const [question, rating] of [['Où garer mon vélo ?', -1], ['Horaires ?', 1], ['horaires ?', null], [fields.question.toUpperCase(), -1]] as const) {
-      await ask(question, rating)
-    }
-    await create()
-    await ask('Un type ?', null, 'Java')
-    await ask('un type ?', null, 'java')
-    await ask(fields.question, null, 'Java')         // suivie pour tous les thèmes, pas pour celui-ci
-    const list = (await admin.send('GET', '/api/quality/visitor-questions')).json() as { question: string; badlyRated: boolean; collection: string | null }[]
-    assert.deepEqual(list.map((q) => [q.question.toLowerCase(), q.badlyRated, q.collection?.toLowerCase()]), [
-      ['où garer mon vélo ?', true, undefined], [fields.question.toLowerCase(), false, 'java'], ['un type ?', false, 'java'], ['horaires ?', false, undefined],
-    ])
+  describe('questions des visiteurs', () => {
+    beforeEach(async () => { await db.query('DELETE FROM exchanges') })
+    type List = { hasMore: boolean; items: { question: string; collection: string | null; goodRatings: number; badRatings: number; askedAt: string }[] }
+    const ask = (question: string, day: string, rating: number | null = null, collection: string | null = null) => db.query(
+      `INSERT INTO exchanges (id, locale, question, chunk_ids, answer, prompt_version, llm_model, embedding_model, latency_ms, rating, collection, created_at)
+       VALUES (gen_random_uuid(), 'fr', $1, '{}', 'x', 'x', 'x', 'x', 1, $2, $3, $4)`, [question, rating, collection, `${day}T12:00:00Z`])
+    const list = async (query = '') => (await admin.send('GET', `/api/quality/visitor-questions${query}`)).json() as List
+    const names = async (query = '') => (await list(query)).items.map((q) => q.question.toLowerCase())
+
+    it('les plus récentes d\'abord, avec leurs avis, sans doublon ni question déjà suivie', async () => {
+      await ask('Où garer mon vélo ?', '2026-01-01', -1)
+      await ask('Horaires ?', '2026-01-02', 1)
+      await ask('horaires ?', '2026-01-05', -1)
+      await ask('HORAIRES ?', '2026-01-03', 1)
+      await ask(fields.question.toUpperCase(), '2026-01-09', -1)
+      await create()
+      await ask('Un type ?', '2026-01-03', null, 'Java')
+      await ask('un type ?', '2026-01-04', null, 'java')
+      await ask(fields.question, '2026-01-06', null, 'Java')         // suivie pour toutes les catégories, pas pour celle-ci
+      const { items, hasMore } = await list()
+      assert.equal(hasMore, false)
+      assert.deepEqual(items.map((q) => [q.question.toLowerCase(), q.collection?.toLowerCase(), q.goodRatings, q.badRatings, q.askedAt.slice(0, 10)]), [
+        [fields.question.toLowerCase(), 'java', 0, 0, '2026-01-06'], ['horaires ?', undefined, 2, 1, '2026-01-05'],
+        ['un type ?', 'java', 0, 0, '2026-01-04'], ['où garer mon vélo ?', undefined, 0, 1, '2026-01-01'],
+      ])
+    })
+
+    it('se filtre par note et par date', async () => {
+      await ask('Bien ?', '2026-01-01', 1)
+      await ask('Mal ?', '2026-01-02', -1)
+      await ask('Sans avis ?', '2026-01-03')
+      assert.deepEqual(await names('?rating=good'), ['bien ?'])
+      assert.deepEqual(await names('?rating=bad'), ['mal ?'])
+      assert.deepEqual(await names('?from=2026-01-02T00:00:00Z'), ['sans avis ?', 'mal ?'])
+      assert.deepEqual(await names('?from=2026-01-02T00:00:00Z&before=2026-01-03T00:00:00Z'), ['mal ?'])
+      assert.deepEqual(await names('?rating=good&from=2026-01-02T00:00:00Z'), [])
+      for (const query of ['?rating=ugly', '?from=hier', '?limit=0', '?limit=100000']) {
+        assert.equal((await admin.send('GET', `/api/quality/visitor-questions${query}`)).statusCode, 400, query)
+      }
+    })
+
+    it('50 par défaut, davantage sur demande', async () => {
+      await db.query(
+        `INSERT INTO exchanges (id, locale, question, chunk_ids, answer, prompt_version, llm_model, embedding_model, latency_ms, created_at)
+         SELECT gen_random_uuid(), 'fr', 'Question ' || n, '{}', 'x', 'x', 'x', 'x', 1, '2026-01-01'::timestamptz + n * interval '1 minute' FROM generate_series(1, 60) n`)
+      const first = await list()
+      assert.deepEqual([first.items.length, first.hasMore, first.items[0]!.question], [50, true, 'Question 60'])
+      const all = await list('?limit=100')
+      assert.deepEqual([all.items.length, all.hasMore, all.items.at(-1)!.question], [60, false, 'Question 1'])
+      assert.equal((await list('?limit=60')).hasMore, false)
+    })
   })
 
   it('le contrôle rapide laisse de côté les questions hors sujet', async () => {

@@ -3,6 +3,7 @@ export const PROVIDER_PORT = 3211
 export const PAGE_URL = 'https://example.test/opening-hours'
 export const PASSWORD = 'correct horse battery'
 export const ADMIN = 'admin@example.test'
+export const AUTO_ADMIN = 'auto-admin@example.test'
 export const CONTRIBUTOR = 'contributor@example.test'
 
 /** Le faux modèle choisit sa réponse d'après la question posée. */
