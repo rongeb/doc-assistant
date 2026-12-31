@@ -29,7 +29,7 @@ test('un document classé par catégorie, puis une question limitée à cette ca
   }
   await page.goto('/')
   const menu = page.getByLabel(en.categories.label, { exact: true })
-  await expect(menu).toHaveText(en.categories.all)
+  await expect(menu).toHaveText(en.categories.generalAll)
   expect((await ask()).size).toBeGreaterThan(1)
 
   await menu.click()

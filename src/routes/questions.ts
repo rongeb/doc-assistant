@@ -6,6 +6,7 @@ import { Type } from 'typebox'
 import { recordExchange, rateExchange, type Exchange } from '../db/exchanges.ts'
 import { reviewAnswer } from '../generation/guardrails.ts'
 import { buildMessage, buildPrompt, chunkLabel, type Prompt } from '../generation/prompt.ts'
+import { searchScope } from '../search/hybrid.ts'
 import { retrieve } from '../search/retrieve.ts'
 import { LOCALES, LocaleSchema, type Locale } from '../locales.ts'
 import { ErrorBody } from './schemas.ts'
@@ -51,7 +52,7 @@ const questionRoutes: FastifyPluginAsyncTypebox = async (app) => {
     async function record(e: Pick<Exchange, 'answer' | 'alerts' | 'tokensIn' | 'tokensOut'>): Promise<string | null> {
       try {
         await recordExchange(app.db, {
-          ...e, id: exchangeId, sessionId, locale, question, collection: filters?.collection,
+          ...e, id: exchangeId, sessionId, locale, question, collection: searchScope(filters?.collection),
           chunkIds: candidates.map((c) => c.id),
           scores: candidates.map((c) => ({ id: c.id, rrf: c.scoreRrf, dense: c.scoreDense, rerank: c.scoreRerank })),
           promptVersion: prompt.version, llmModel: writer.name, embeddingModel: embeddings.name,

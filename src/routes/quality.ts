@@ -8,6 +8,7 @@ import {
 import { resolveCollection } from '../db/collections.ts'
 import { LocaleSchema } from '../locales.ts'
 import { MODES, PROBLEMS } from '../quality/evaluate.ts'
+import { searchScope } from '../search/hybrid.ts'
 import { ErrorBody, IdParams, UnknownCollection } from './schemas.ts'
 
 const UnknownQuestion = createError('UNKNOWN_QUESTION', 'Unknown reference question', 404)
@@ -19,7 +20,7 @@ const CheckRunning = createError('CHECK_RUNNING', 'A quality check is already ru
 /** Borne la durée et le coût d'un contrôle complet. */
 const MAX_QUESTIONS = 200
 
-/** Null, ou texte vide : toutes les catégories. Null d'abord : sinon il serait converti en texte vide. */
+/** Null, texte vide ou « general » : toutes les catégories. Null d'abord : sinon il serait converti en texte vide. */
 const Collection = Type.Union([Type.Null(), Type.String({ maxLength: 200 })], { default: null })
 const Words = Type.Array(Type.String({ minLength: 1, maxLength: 200 }), { maxItems: 10, default: [] })
 const Question = Type.Object({
@@ -59,8 +60,9 @@ const qualityRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   /** La question avec le nom exact de sa catégorie, comme elle sera enregistrée. */
   async function withCollection<T extends { collection: string | null }>(fields: T): Promise<T> {
-    if (!fields.collection) return { ...fields, collection: null }
-    const collection = await resolveCollection(db, fields.collection)
+    const scope = searchScope(fields.collection)
+    if (scope === null) return { ...fields, collection: null }
+    const collection = await resolveCollection(db, scope)
     if (collection === null) throw new UnknownCollection()
     return { ...fields, collection }
   }

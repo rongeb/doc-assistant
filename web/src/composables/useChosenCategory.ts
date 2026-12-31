@@ -1,5 +1,5 @@
 import { computed, shallowRef, type Ref } from 'vue'
-import { sameCategory } from '../categories.ts'
+import { sameCategory, searchScope } from '../categories.ts'
 
 const STORAGE_KEY = 'category'
 
@@ -8,7 +8,7 @@ export function useChosenCategory(categories: Readonly<Ref<readonly string[]>>) 
   const saved = shallowRef(read())
   return computed({
     get: () => {
-      const wanted = saved.value
+      const wanted = searchScope(saved.value)
       if (wanted === null || categories.value.length < 2) return null
       return categories.value.find((name) => sameCategory(name, wanted)) ?? null
     },

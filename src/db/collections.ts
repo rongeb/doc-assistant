@@ -92,6 +92,8 @@ async function moveContent(client: PoolClient, from: string, to: string): Promis
   await client.query(
     `UPDATE documents SET collection = $2::text, meta = CASE WHEN meta ? 'collection' THEN jsonb_set(meta, '{collection}', to_jsonb($2::text)) ELSE meta END
      WHERE lower(collection) = lower($1)`, [from, to])
-  await client.query('UPDATE reference_questions SET collection = $2 WHERE lower(collection) = lower($1)', [from, to])
-  await client.query('UPDATE exchanges SET collection = $2 WHERE lower(collection) = lower($1)', [from, to])
+  // Une question posée dans « general » l'est partout : NULL
+  const scope = to === DEFAULT_COLLECTION ? null : to
+  await client.query('UPDATE reference_questions SET collection = $2 WHERE lower(collection) = lower($1)', [from, scope])
+  await client.query('UPDATE exchanges SET collection = $2 WHERE lower(collection) = lower($1)', [from, scope])
 }

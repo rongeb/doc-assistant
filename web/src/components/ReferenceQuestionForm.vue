@@ -3,7 +3,7 @@ import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { LOCALES, type Locale } from '../i18n.ts'
 import type { PublishedPassage, QuestionFields } from '../services/quality.ts'
-import { sameCategory } from '../categories.ts'
+import { sameCategory, searchScope } from '../categories.ts'
 import CategoryFilter from './CategoryFilter.vue'
 
 const { initial, passages, editing, pending } = defineProps<{
@@ -17,7 +17,7 @@ const { t } = useI18n()
 
 const question = shallowRef(initial.question)
 const locale = shallowRef<Locale>(initial.locale)
-const category = shallowRef(initial.collection)
+const category = shallowRef(searchScope(initial.collection))
 const offTopic = shallowRef(editing && !initial.expectedPassages.length)
 const expected = shallowRef<string[]>([...initial.expectedPassages])
 const mustContain = shallowRef(initial.mustContain.join('\n'))
@@ -64,7 +64,7 @@ function save() {
       <UInput v-model="question" class="w-full" :maxlength="500" autocomplete="off" autofocus />
     </UFormField>
     <URadioGroup v-model="locale" :items="locales" :legend="t('quality.locale')" orientation="horizontal" />
-    <CategoryFilter v-if="categories.length > 1 || initial.collection !== null" v-model="category" :categories="categories" :help="t('quality.categoryHint')" />
+    <CategoryFilter v-if="categories.length > 1 || searchScope(initial.collection) !== null" v-model="category" :categories="categories" for-question :help="t('quality.categoryHint')" />
     <UCheckbox v-model="offTopic" :label="t('quality.offTopic')" :description="t('quality.offTopicHint')" />
     <UFormField v-if="!offTopic" :label="t('quality.passages')" :help="t('quality.passagesHint')">
       <USelectMenu

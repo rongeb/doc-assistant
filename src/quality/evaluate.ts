@@ -4,7 +4,7 @@ import { IN_SERVICE_SQL } from '../db/documents.ts'
 import { reviewAnswer } from '../generation/guardrails.ts'
 import { buildMessage, buildPrompt, chunkLabel } from '../generation/prompt.ts'
 import type { Locale } from '../locales.ts'
-import type { Candidate } from '../search/hybrid.ts'
+import { searchScope, type Candidate } from '../search/hybrid.ts'
 import { retrieve } from '../search/retrieve.ts'
 import type { Services } from '../services/index.ts'
 
@@ -121,6 +121,6 @@ async function isInService(db: Pool, { expectedPassages, collection }: Reference
     `SELECT 1 FROM chunks c JOIN documents d ON d.id = c.document_id
      WHERE ${IN_SERVICE_SQL} AND (c.document_id = ANY($1) OR ${PASSAGE_KEY_SQL} = ANY($1))
        AND ($2::text IS NULL OR lower(d.collection) = lower($2))
-     LIMIT 1`, [expectedPassages, collection])
+     LIMIT 1`, [expectedPassages, searchScope(collection)])
   return rows.length > 0
 }

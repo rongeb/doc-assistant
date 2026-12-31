@@ -198,10 +198,10 @@ L'écran `/documents` a trois onglets : à valider, publiés, brouillons et hist
 
 ### Catégories
 
-Les administrateurs gèrent la liste sur l'écran `/categories`. Un document va dans « Général », sauf si une autre catégorie est choisie au dépôt ou à la relecture. Dès que les documents publiés couvrent deux catégories, un menu apparaît au-dessus de la question : la recherche se limite alors à la catégorie choisie, ou porte sur toutes par défaut. Le choix est retenu dans le navigateur.
+Les administrateurs gèrent la liste sur l'écran `/categories`. Un document va dans « Général », sauf si une autre catégorie est choisie au dépôt ou à la relecture. Dès que les documents publiés couvrent deux catégories, un menu apparaît au-dessus de la question : « Général », choisi par défaut, cherche dans tous les documents, quelle que soit leur catégorie ; toute autre catégorie limite la recherche à ses propres documents. Le choix est retenu dans le navigateur.
 
 - Renommer s'applique aussitôt à tous les documents, sans nouvelle validation ni coût d'IA. Supprimer une catégorie range d'abord ses documents dans une autre : c'est aussi la façon de fusionner des doublons.
-- « Général » existe toujours ; son nom en base est `general`. Les majuscules ne comptent pas : `java` et `Java` sont la même catégorie.
+- « Général » existe toujours ; son nom en base est `general`. Un document rangé dans « Général » n'est donc trouvé que par une question posée dans « Général ». Les majuscules ne comptent pas : `java` et `Java` sont la même catégorie.
 - Changer la catégorie d'un seul document publié passe par une nouvelle version, comme toute modification.
 - Une section citée dans « Sections liées » est jointe à la réponse même si elle est dans une autre catégorie.
 - C'est un critère de recherche, pas un droit d'accès : tous les visiteurs voient toutes les catégories.

@@ -192,6 +192,9 @@ UPDATE revisions v SET meta = jsonb_set(v.meta, '{collection}', to_jsonb(r.name)
 UPDATE reference_questions q SET collection = r.name FROM renamed_collections r WHERE trim(q.collection) = r.old AND q.collection <> r.name;
 UPDATE exchanges e SET collection = r.name FROM renamed_collections r WHERE trim(e.collection) = r.old AND e.collection <> r.name;
 DROP TABLE used_collections, renamed_collections;
+-- Poser une question dans « general », c'est la poser partout
+UPDATE reference_questions SET collection = NULL WHERE collection = 'general';
+UPDATE exchanges SET collection = NULL WHERE collection = 'general';
 
 CREATE TABLE IF NOT EXISTS quality_runs (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),

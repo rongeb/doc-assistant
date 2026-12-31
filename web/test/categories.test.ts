@@ -34,9 +34,9 @@ describe('choix de la catégorie par le visiteur', () => {
     expect(unlimited).not.toContain('deleted')
   })
 
-  it('par défaut, toutes les catégories ; un document non classé a un nom lisible', async () => {
+  it('« Général », choisi au départ, interroge tous les documents', async () => {
     const view = await page(three)
-    expect((await openMenu(view, t('categories.label'))).map((o) => o.textContent!.trim())).toEqual(['All categories', 'Java', 'TypeScript', 'General'])
+    expect((await openMenu(view, t('categories.label'))).map((o) => o.textContent!.trim())).toEqual(['General (all documents)', 'Java', 'TypeScript'])
     expect(await view.ask()).not.toHaveProperty('filters')
     expect(view.text()).not.toContain('Searched in category')
   })
@@ -52,8 +52,15 @@ describe('choix de la catégorie par le visiteur', () => {
     view.wrapper.unmount()
     const later = await page(three)
     expect((await later.ask()).filters).toEqual({ collection: 'TypeScript' })
-    await choose(later, t('categories.label'), 'All categories')
+    await choose(later, t('categories.label'), t('categories.generalAll'))
     expect(await later.ask()).not.toHaveProperty('filters')
+  })
+
+  it('un ancien choix de « Général » vaut désormais pour tous les documents', async () => {
+    localStorage.setItem('category', 'general')
+    const view = await page(three)
+    expect(view.text()).toContain(t('categories.generalAll'))
+    expect(await view.ask()).not.toHaveProperty('filters')
   })
 
   it.each([
@@ -171,5 +178,13 @@ describe('catégorie d\'une question de référence', () => {
 
   it('avec une seule catégorie, rien à choisir', () => {
     expect(form([passage('guide', 'Java'), passage('old', 'java')]).text()).not.toContain(t('categories.label'))
+  })
+
+  it('seule catégorie restante : on peut revenir à « Général » sans que le menu disparaisse', async () => {
+    const view = render(ReferenceQuestionForm, { initial: { ...initial, collection: 'TypeScript' }, passages: [passage('ts', 'TypeScript')], editing: true, pending: false })
+    await choose(view, t('categories.label'), t('categories.generalAll'))
+    expect(view.text()).toContain(t('categories.label'))
+    await view.wrapper.get('form').trigger('submit')
+    expect(view.emitted('save')).toEqual([[{ ...initial, collection: null }]])
   })
 })

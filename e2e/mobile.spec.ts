@@ -22,7 +22,7 @@ test('sur téléphone, rien ne déborde et tout se touche du doigt', async ({ pa
   await page.route('**/api/collections', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: ['Java', 'TypeScript'] }) : route.fallback()))
   await page.goto('/')
   await page.getByLabel(en.categories.label, { exact: true }).click()
-  await page.getByRole('option', { name: en.categories.all }).click()
+  await page.getByRole('option', { name: en.categories.generalAll }).click()
   await page.getByRole('button', { name: config.locales.en.suggestions[0] }).tap()
   await expect(page.getByRole('button', { name: en.feedback.yes, exact: true })).toBeVisible()
   await check('assistant')

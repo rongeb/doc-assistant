@@ -96,7 +96,9 @@ describe('contrôle d\'une question', () => {
     const fields = { question: 'Serpents ?', expectedPassages: ['snakes#1'] }
     const result = await evaluate({ ...fields, collection: 'savane' }, 'search')
     assert.deepEqual([result.problems, result.collection, result.provided.map((p) => p.key)], [[], 'savane', ['snakes#1']])
-    assert.deepEqual(await problems({ ...fields, collection: 'general' }, 'search'), ['gone'])
+    await add({ id: 'boats', title: 'Bateaux', collection: 'Port' }, '## 1 Bateaux\n\nLes bateaux flottent.')
+    assert.deepEqual(await problems({ ...fields, collection: 'Port' }, 'search'), ['gone'])
+    assert.deepEqual(await problems({ ...fields, collection: 'general' }, 'search'), [], '« Général » cherche partout')
   })
 
   it('une section liée, jointe à la réponse, compte comme fournie', async () => {
@@ -168,8 +170,10 @@ describe('écran de contrôle', () => {
     await admin.send('POST', '/api/collections', { name: 'Java' })
     assert.equal((await admin.send('PUT', `/api/quality/questions/${id}`, { ...fields, collection: 'Java', expectedPassages: [] })).statusCode, 204)
     assert.deepEqual([(await list())[0].expectedPassages, (await list())[0].collection], [[], 'Java'])
-    assert.equal((await admin.send('PUT', `/api/quality/questions/${id}`, { ...fields, collection: '' })).statusCode, 204)
-    assert.equal((await list())[0].collection, null)
+    for (const collection of ['', 'General']) {
+      assert.equal((await admin.send('PUT', `/api/quality/questions/${id}`, { ...fields, collection })).statusCode, 204)
+      assert.equal((await list())[0].collection, null)
+    }
     assert.equal((await admin.send('DELETE', `/api/quality/questions/${id}`)).statusCode, 204)
     assert.equal((await admin.send('DELETE', `/api/quality/questions/${id}`)).json().error, 'UNKNOWN_QUESTION')
     assert.equal((await admin.send('PUT', `/api/quality/questions/${id}`, fields)).json().error, 'UNKNOWN_QUESTION')

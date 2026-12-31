@@ -1,10 +1,11 @@
 import type { Pool } from 'pg'
 import pgvector from 'pgvector/pg'
+import { DEFAULT_COLLECTION } from '../ingestion/document.ts'
 import type { ChunkMetadata } from '../ingestion/indexer.ts'
 import type { Embeddings } from '../services/embeddings.ts'
 
 export interface Filters {
-  collection?: string    // majuscules sans importance
+  collection?: string    // majuscules sans importance ; « general » cherche partout
   tags?: string[]        // au moins une en commun
   documentTypes?: string[]
   referenceDate?: string       // AAAA-MM-JJ : version en vigueur à cette date (aujourd'hui par défaut)
@@ -24,6 +25,10 @@ export interface Candidate {
 }
 
 const K_RRF = 60
+
+/** Catégorie à laquelle limiter la recherche ; null : tous les documents, ce que fait aussi « general ». */
+export const searchScope = (collection?: string | null): string | null =>
+  collection && collection.toLowerCase() !== DEFAULT_COLLECTION ? collection : null
 
 function toCandidate(r: Record<string, any>): Candidate {
   return {
@@ -87,7 +92,7 @@ export async function hybridSearch(
     FROM fusion f JOIN chunks c ON c.id = f.id
     ORDER BY f.rrf DESC, c.id
     LIMIT $8::int`,
-  [filters.collection ?? null, filters.tags ?? null, filters.documentTypes ?? null,
+  [searchScope(filters.collection), filters.tags ?? null, filters.documentTypes ?? null,
     filters.referenceDate ?? null, pgvector.toSql(vector), question, K_RRF, limit])
   return rows.map(toCandidate)
 }

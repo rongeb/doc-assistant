@@ -5,8 +5,8 @@ export interface Exchange {
   sessionId?: string
   locale: string
   question: string
-  /** Catégorie choisie par le visiteur. */
-  collection?: string
+  /** Catégorie choisie par le visiteur ; null : toutes. */
+  collection: string | null
   chunkIds: string[]
   scores: unknown[]
   alerts: string[]
@@ -25,7 +25,7 @@ export async function recordExchange(db: Pool, e: Exchange): Promise<void> {
                            llm_model, embedding_model, tokens_in, tokens_out, latency_ms, collection)
      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
     [e.id, e.sessionId ?? null, e.locale, e.question, e.chunkIds, JSON.stringify(e.scores), e.alerts, e.answer,
-      e.promptVersion, e.llmModel, e.embeddingModel, e.tokensIn ?? null, e.tokensOut ?? null, e.latencyMs, e.collection ?? null],
+      e.promptVersion, e.llmModel, e.embeddingModel, e.tokensIn ?? null, e.tokensOut ?? null, e.latencyMs, e.collection],
   )
 }
 

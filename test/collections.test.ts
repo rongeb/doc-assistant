@@ -132,6 +132,13 @@ describe('catégories', () => {
     assert.equal(await find('Doublon'), undefined)
     assert.equal((await documents()).find((d) => d.id === 'note')!.collection, 'Bonne')
     assert.equal((await remove(from, to)).statusCode, 409, 'déjà supprimée')
+
+    const question = { locale: 'fr', question: 'Quelle note ?', collection: 'Bonne', expectedPassages: ['note'], mustContain: [], mustNotContain: [] }
+    const { id } = (await admin.send('POST', '/api/quality/questions', question)).json()
+    assert.equal((await remove(to, general.id)).statusCode, 204)
+    assert.equal((await documents()).find((d) => d.id === 'note')!.collection, 'general')
+    const followed = (await admin.send('GET', '/api/quality/questions')).json() as { id: string; collection: string | null }[]
+    assert.equal(followed.find((q) => q.id === id)!.collection, null, 'posée dans « Général », donc partout')
   })
 
   it('une question de référence ne peut viser qu\'une catégorie existante', async () => {
@@ -148,12 +155,15 @@ describe('mise à jour d\'une base existante', () => {
        VALUES ($1, $1, $2, 'x', 'md', 'x', 'approved', 'x', 'x', jsonb_build_object('collection', $2::text))`, [id, collection])
     for (const [id, name] of [['a', 'java'], ['b', 'Java'], ['c', 'Java'], ['d', 'uncategorized'], ['e', 'Général']] as const) await insert(id, name)
     await old.db.query(`INSERT INTO revisions (document_id, meta, markdown) VALUES ('f', '{"collection": "Rust"}', 'x')`)
+    await old.db.query(`INSERT INTO reference_questions (locale, question, collection) VALUES ('fr', 'a', 'Général'), ('fr', 'b', 'java')`)
     await old.applySchema()
 
     const names = async () => (await old.db.query('SELECT name FROM collections ORDER BY lower(name)')).rows.map((r) => r.name)
     assert.deepEqual(await names(), ['general', 'Java', 'Rust'])
     const { rows } = await old.db.query(`SELECT collection, meta->>'collection' AS meta FROM documents ORDER BY id`)
     assert.deepEqual(rows.map((r) => [r.collection, r.meta]), [...Array(3).fill(['Java', 'Java']), ...Array(2).fill(['general', 'general'])])
+    const questions = await old.db.query('SELECT collection FROM reference_questions ORDER BY question')
+    assert.deepEqual(questions.rows.map((r) => r.collection), [null, 'Java'], 'poser une question dans « Général », c\'est la poser partout')
     await old.applySchema()
     assert.deepEqual(await names(), ['general', 'Java', 'Rust'])
     await old.close()

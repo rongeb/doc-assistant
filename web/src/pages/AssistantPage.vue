@@ -27,7 +27,7 @@ watchEffect(() => { document.title = name.value })
   <h1 class="text-2xl font-semibold">{{ name }}</h1>
   <p v-if="info?.description" class="text-muted">{{ info.description }}</p>
 
-  <CategoryFilter v-if="categories.length > 1" v-model="category" :categories="categories" />
+  <CategoryFilter v-if="categories.length > 1" v-model="category" :categories="categories" for-question />
   <QuestionForm v-model="question" :pending="pending" :suggestions="info?.suggestions ?? []" @send="(q) => ask(q, category)" />
   <p v-if="info" class="text-sm text-muted">
     {{ info.retentionDays ? t('assistant.retention', info.retentionDays) : t('assistant.retentionUnlimited') }}

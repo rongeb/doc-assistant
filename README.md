@@ -181,10 +181,10 @@ The `/documents` page has three tabs: to review, published, and drafts and histo
 
 ### Categories
 
-Administrators manage the list on the `/categories` page. A document goes to "General" unless another category is chosen when uploading or reviewing it. As soon as published documents cover two categories, a menu appears above the question: the search is then limited to the chosen one, or covers all of them by default.
+Administrators manage the list on the `/categories` page. A document goes to "General" unless another category is chosen when uploading or reviewing it. As soon as published documents cover two categories, a menu appears above the question: "General", the default, searches all documents, whatever their category; any other category limits the search to its own documents.
 
 - Renaming applies at once to all documents, with no new approval and no AI cost. Deleting a category first moves its documents to another one, which is also how to merge duplicates.
-- "General" always exists; it is stored as `general`. Case does not matter: `java` and `Java` are the same category.
+- "General" always exists; it is stored as `general`. A document filed under "General" is therefore only found by questions asked in "General". Case does not matter: `java` and `Java` are the same category.
 - To change the category of one published document, create a new version, as for any other change.
 - A section listed under "Related sections" is added to the answer even if it belongs to another category.
 - A category is a search filter, not an access right: every visitor sees every category.

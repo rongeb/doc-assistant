@@ -20,7 +20,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.route('**/api/collections', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: ['Java', 'TypeScript'] }) : route.fallback()))
     await page.goto('/')
     await page.getByLabel(en.categories.label, { exact: true }).click()
-    await page.getByRole('option', { name: en.categories.all }).click()
+    await page.getByRole('option', { name: en.categories.generalAll }).click()
     await expect(page.locator('html.dark')).toHaveCount(colorScheme === 'dark' ? 1 : 0)
     await page.getByRole('button', { name: config.locales.en.suggestions[0] }).click()
     await expect(page.getByText(en.feedback.question)).toBeVisible()
