@@ -100,6 +100,20 @@ describe('indexation et recherche (pgvector)', () => {
     assert.deepEqual(complete.map((c) => `${c.documentId}#${c.section}`), ['liens#1', `${ID}#2.2`, 'liens#2'])
     assert.ok(complete[1]!.headingPath.includes('Retards'))
   })
+
+  it('n\'ajoute pas une section liée périmée ou pas encore en vigueur', async () => {
+    const add = (id: string, meta: Partial<Metadata>) => indexDocument(db, embeddings, variant({ id, related_references: [], ...meta }))
+    await add('ancien', { effective_date: '2020-01-01', expiry_date: '2020-12-31' })
+    await add('futur', { effective_date: '2999-01-01' })
+    await add('actuel', {})
+    await indexDocument(db, embeddings, variant({ id: 'renvois', related_references: ['ancien#1', 'futur#1', 'actuel#1'] },
+      '## 1 Tapirs\n\nLes tapirs nagent bien.'))
+    const [tapir] = await hybridSearch(db, embeddings, 'tapirs nagent', {}, 1)
+    const linked = async (filters = {}) =>
+      (await addRelatedReferences(db, [tapir!], filters)).slice(1).map((c) => c.documentId)
+    assert.deepEqual(await linked(), ['actuel'])
+    assert.deepEqual(await linked({ referenceDate: '2020-06-01' }), ['ancien'])
+  })
 })
 
 describe('POST /api/questions', () => {

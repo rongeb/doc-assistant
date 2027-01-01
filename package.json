@@ -1,6 +1,6 @@
 {
   "name": "doc-assistant",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Assistant that answers questions from a document corpus (RAG)",
   "license": "GPL-3.0-or-later",

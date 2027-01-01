@@ -35,7 +35,7 @@ Vous n'ouvrez donc qu'une adresse dans le navigateur : <http://localhost:5173>.
 | Il vous faut | Pour vérifier |
 | --- | --- |
 | [Node.js](https://nodejs.org) 24 ou plus | `node --version` |
-| PostgreSQL, démarré, avec l'extension [pgvector](https://github.com/pgvector/pgvector#installation) 0.5 ou plus | étape 2 |
+| PostgreSQL, démarré, avec l'extension [pgvector](https://github.com/pgvector/pgvector#installation) 0.5 ou plus ; 0.8 ou plus conseillé, pour que la recherche reste rapide sur un grand corpus | étape 2 |
 | Une clé d'API OpenAI, ou d'un service compatible | l'usage est facturé par le fournisseur |
 
 Sauf indication contraire, lancez les commandes à la racine du projet.
@@ -272,7 +272,7 @@ Valider un document confirme que son texte est juste. L'écran `/quality`, rése
 Autres points de réglage :
 
 - **Fournisseur d'IA** : `src/services/index.ts`. Une API compatible OpenAI se règle avec `OPENAI_BASE_URL` et `LLM_API=chat`.
-- **Langue des documents** : la recherche par mots utilise la configuration `french` (`src/db/schema.sql` et `src/search/hybrid.ts`). Une question posée dans une autre langue que les documents ne s'appuie donc que sur la recherche par le sens : choisissez un modèle d'embedding multilingue.
+- **Langue des documents** : la recherche par mots utilise la configuration `french` (`src/db/schema.sql` et `src/search/hybrid.ts`). Une question posée dans une autre langue que les documents ne s'appuie donc que sur la recherche par le sens : choisissez un modèle d'embedding multilingue. Les mots vides anglais (« how », « can »…) y sont ignorés aussi, et, sans reranker, les deux extraits les plus proches par le sens passent devant : des mots courants ne peuvent pas les évincer.
 - **Dimension des vecteurs** : changer `EMBEDDING_DIMS` impose de recréer la table `chunks`.
 
 ## Langues

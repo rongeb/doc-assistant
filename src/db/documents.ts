@@ -3,10 +3,13 @@ import { recordEvent } from './events.ts'
 import type { RevisionStatus } from './revisions.ts'
 import { transaction, type Queryable } from './transaction.ts'
 
+/** Document `d` approuvé et en vigueur à cette date, donnée en SQL. */
+export const inServiceSql = (date: string) => `d.status = 'approved'
+  AND (d.effective_date IS NULL OR d.effective_date <= ${date})
+  AND (d.expiry_date IS NULL OR d.expiry_date >= ${date})`
+
 /** Document `d` qui sert aux réponses aujourd'hui. */
-export const IN_SERVICE_SQL = `d.status = 'approved'
-  AND (d.effective_date IS NULL OR d.effective_date <= current_date)
-  AND (d.expiry_date IS NULL OR d.expiry_date >= current_date)`
+export const IN_SERVICE_SQL = inServiceSql('current_date')
 
 export interface PublishedDocument {
   id: string

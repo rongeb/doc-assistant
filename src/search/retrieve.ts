@@ -20,5 +20,5 @@ export async function retrieve(
   const retained = await reranker.rerank(question, found, settings.retained)
   // Le seuil ne vaut que pour une note de reranker : un score RRF ne mesure pas la pertinence
   const isRelevant = retained.length > 0 && (retained[0]!.scoreRerank ?? 1) >= settings.relevanceThreshold
-  return { found, isRelevant, candidates: isRelevant ? await addRelatedReferences(db, retained) : [] }
+  return { found, isRelevant, candidates: isRelevant ? await addRelatedReferences(db, retained, filters) : [] }
 }

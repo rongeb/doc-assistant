@@ -19,7 +19,7 @@ Most document chatbots index whatever you give them. Here, **nothing is used in 
 
 - **Reviewed content.** Each file is converted to Markdown and shown next to its original text. Alerts point out amounts and durations that changed during conversion, missing headings and broken tables.
 - **Cited answers.** The assistant is told to answer only from approved excerpts and to cite each statement. If it cites a source that does not exist, the answer is replaced with a cautious message.
-- **Hybrid search.** Meaning (pgvector) and keywords (PostgreSQL full-text search) are combined, with an optional reranker.
+- **Hybrid search.** Meaning (pgvector) and keywords (PostgreSQL full-text search) are combined, with an optional reranker. Without a reranker, the two passages closest in meaning come first.
 - **Categories.** Sort documents by category, for example Java and TypeScript, and let visitors limit their question to one of them.
 - **Versions and dates.** A document can have a start and an end date; outside them, it is ignored. A published document stays online while its next version is being reviewed.
 - **Quality check.** Administrators keep a list of questions whose answer they know, and check at any time that the assistant still finds the right passages. The report explains each failure and suggests a fix. Visitors' questions are listed with their ratings, and can be filtered by rating and date.
@@ -68,7 +68,7 @@ So you only open one address in the browser: <http://localhost:5173>.
 | You need | To check |
 | --- | --- |
 | [Node.js](https://nodejs.org) 24 or later | `node --version` |
-| PostgreSQL, running, with the [pgvector](https://github.com/pgvector/pgvector#installation) extension 0.5 or later | step 2 |
+| PostgreSQL, running, with the [pgvector](https://github.com/pgvector/pgvector#installation) extension 0.5 or later; 0.8 or later recommended, so that search stays fast on a large corpus | step 2 |
 | An API key for OpenAI, or for a compatible service | the provider charges for usage |
 
 Unless stated otherwise, run the commands from the project root.
@@ -223,7 +223,7 @@ For Google or Microsoft, register this callback address with the provider: `<PUB
 
 [`config/assistant.json`](config/assistant.json) holds what the assistant says and how it behaves, for each language.
 
-**If your documents are not in French**, replace `french` with your language in [`src/db/schema.sql`](src/db/schema.sql) and [`src/search/hybrid.ts`](src/search/hybrid.ts) before running `db:init`. This setting drives the keyword search.
+**If your documents are not in French**, replace `french` with your language in [`src/db/schema.sql`](src/db/schema.sql) and [`src/search/hybrid.ts`](src/search/hybrid.ts) before running `db:init`. This setting drives the keyword search. English stop words ("how", "can"…) are ignored too.
 
 ## Security and privacy
 
